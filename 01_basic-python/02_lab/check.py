@@ -1,0 +1,699 @@
+#!/usr/bin/env python3
+"""ตัวตรวจ LAB อัตโนมัติ · บท 01 Basic Python (Lecture 2)
+
+วิธีใช้ (เปิด terminal ในโฟลเดอร์ 02_lab)
+    python check.py 1            ตรวจ LAB 1
+    python check.py 1 2 3        ตรวจหลาย LAB
+    python check.py all          ตรวจทั้ง 20 LAB + สรุปคะแนน
+    python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
+
+ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
+"""
+import ast
+import builtins
+import contextlib
+import inspect
+import io
+import math
+import runpy
+import sys
+from pathlib import Path
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:  # pragma: no cover
+    pass
+
+HERE = Path(__file__).resolve().parent
+LAB_DIR = HERE / "labs"
+SOL_DIR = HERE.parent / "_solution"
+
+
+# --------------------------------------------------------------------------
+# เครื่องมือช่วยรันไฟล์ของนักศึกษา
+# --------------------------------------------------------------------------
+class Run:
+    def __init__(self, ns, out, error, prompts):
+        self.ns, self.out, self.error, self.prompts = ns, out, error, prompts
+
+    @property
+    def lines(self):
+        return [ln.rstrip() for ln in self.out.replace("\r\n", "\n").split("\n") if ln.strip() != ""]
+
+
+def run_file(path, inputs=()):
+    """รันไฟล์ .py โดยป้อนค่า input() ให้อัตโนมัติ แล้วเก็บสิ่งที่ print ออกมา"""
+    feed = [str(x) for x in inputs]
+    prompts = []
+
+    def fake_input(prompt=""):
+        prompts.append(prompt)
+        if not feed:
+            raise EOFError("โปรแกรมเรียก input() มากกว่าที่โจทย์กำหนด")
+        return feed.pop(0)
+
+    buf = io.StringIO()
+    old_input = builtins.input
+    builtins.input = fake_input
+    ns, err = {}, None
+    try:
+        with contextlib.redirect_stdout(buf):
+            ns = runpy.run_path(str(path), run_name="__lab__")
+    except BaseException as e:  # noqa: BLE001 - อยากจับทุกอย่างเพื่อรายงาน
+        err = e
+    finally:
+        builtins.input = old_input
+    return Run(ns, buf.getvalue(), err, prompts)
+
+
+def call(fn, *args, **kwargs):
+    """เรียกฟังก์ชันของนักศึกษา คืน (ผลลัพธ์, ข้อความที่ print)"""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = fn(*args, **kwargs)
+    return result, buf.getvalue().replace("\r\n", "\n")
+
+
+def describe_error(e):
+    if isinstance(e, SyntaxError):
+        return "SyntaxError บรรทัด {}: {}".format(e.lineno, (e.text or "").strip())
+    return "{}: {}".format(type(e).__name__, e)
+
+
+def tree_of(path):
+    try:
+        return ast.parse(Path(path).read_text(encoding="utf-8"))
+    except SyntaxError:
+        return None
+
+
+def find_func(tree, name):
+    if tree is None:
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            return node
+    return None
+
+
+def called_names(node):
+    names = set()
+    if node is None:
+        return names
+    for n in ast.walk(node):
+        if isinstance(n, ast.Call):
+            if isinstance(n.func, ast.Name):
+                names.add(n.func.id)
+            elif isinstance(n.func, ast.Attribute):
+                names.add(n.func.attr)
+    return names
+
+
+def has_node(node, kind):
+    return node is not None and any(isinstance(n, kind) for n in ast.walk(node))
+
+
+def aug_ops(tree):
+    return {type(n.op).__name__ for n in ast.walk(tree) if isinstance(n, ast.AugAssign)} if tree is not None else set()
+
+
+def bin_ops(tree):
+    return {type(n.op).__name__ for n in ast.walk(tree) if isinstance(n, ast.BinOp)} if tree is not None else set()
+
+
+def keyword_names(tree):
+    return {k.arg for n in ast.walk(tree) if isinstance(n, ast.Call) for k in n.keywords} if tree is not None else set()
+
+
+def answers_are_literals(tree, var="ANSWERS"):
+    """ANSWERS ต้องเป็นค่าที่พิมพ์เอง (ห้ามให้โค้ดคำนวณแทน)"""
+    if tree is None:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == var for t in node.targets):
+            if not isinstance(node.value, ast.Dict):
+                return False
+            for v in node.value.values:
+                if isinstance(v, ast.Constant):
+                    continue
+                if isinstance(v, ast.UnaryOp) and isinstance(v.op, ast.USub) and isinstance(v.operand, ast.Constant):
+                    continue
+                return False
+            return True
+    return False
+
+
+def close(a, b, tol=1e-6):
+    return isinstance(a, (int, float)) and not isinstance(a, bool) and abs(a - b) < tol
+
+
+# --------------------------------------------------------------------------
+# ตัวเก็บผลตรวจ
+# --------------------------------------------------------------------------
+class Checker:
+    def __init__(self):
+        self.items = []  # (ok, msg, hint)
+
+    def check(self, test, msg, hint=""):
+        try:
+            ok = bool(test() if callable(test) else test)
+            extra = ""
+        except Exception as e:  # noqa: BLE001
+            ok, extra = False, "  (เกิด {})".format(describe_error(e))
+        self.items.append((ok, msg + extra, hint))
+        return ok
+
+    def fail(self, msg, hint=""):
+        self.items.append((False, msg, hint))
+
+    @property
+    def passed(self):
+        return bool(self.items) and all(ok for ok, _, _ in self.items)
+
+
+def must_run(c, run, hint="แก้ error ให้โปรแกรมรันจบก่อน แล้วตรวจใหม่"):
+    if run.error is not None:
+        c.fail("โปรแกรมรันไม่จบ → " + describe_error(run.error), hint)
+        return False
+    c.check(True, "รันได้ ไม่มี error")
+    return True
+
+
+def check_answers(c, ns, tree, expected, hint, compare=None):
+    if not c.check(lambda: answers_are_literals(tree), "ANSWERS เป็นค่าที่พิมพ์เอง (ไม่ใช้โค้ดคำนวณ)",
+                   "พิมพ์คำตอบเป็นค่าตรง ๆ เช่น \"int\" หรือ True ห้ามเขียน type(2).__name__"):
+        return
+    ans = ns.get("ANSWERS", {})
+    for key, exp in expected.items():
+        got = ans.get(key)
+        if got is None and exp is not None:
+            c.fail("ANSWERS[{!r}] ยังไม่ได้ตอบ".format(key), hint)
+            continue
+        ok = compare(got, exp) if compare else (got == exp and type(got) is type(exp))
+        c.check(ok, "ANSWERS[{!r}]".format(key), hint)
+
+
+# --------------------------------------------------------------------------
+# LAB 01–07 · 🟢 ง่าย
+# --------------------------------------------------------------------------
+def lab01(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run, "ชื่อตัวแปรห้ามขึ้นต้นด้วยตัวเลข ห้ามมี @ หรือช่องว่าง และห้ามใช้ keyword เช่น class"):
+        return c
+    ns = run.ns
+    c.check(lambda: ns["my_id"] == 650510123, "my_id = 650510123", "เปลี่ยนชื่อ 123MyID เป็น my_id ค่าเดิม")
+    c.check(lambda: ns["mylife_cmu"] == "fun", "mylife_cmu = \"fun\"", "เปลี่ยน mylife@CMU เป็น mylife_cmu")
+    c.check(lambda: ns["pin_number"] == 4321, "pin_number = 4321", "ชื่อตัวแปรห้ามมีช่องว่าง ใช้ _ แทน")
+    c.check(lambda: ns["class_code"] == "204217", "class_code = \"204217\"", "class เป็น keyword ใช้เป็นชื่อตัวแปรไม่ได้")
+    c.check(lambda: ns["_ThinkBig"] is True and ns["Dorm_number"] == 7, "_ThinkBig และ Dorm_number ยังอยู่ครบ (ห้ามลบ)")
+    c.check(lambda: ns["dorm_number"] == 8 and ns["Dorm_number"] == 7,
+            "dorm_number = 8 แยกจาก Dorm_number = 7 (case sensitive)",
+            "สร้างตัวแปร dorm_number (d ตัวเล็ก) = 8 เพิ่มอีกตัว")
+    return c
+
+
+def lab02(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    c.check(lambda: not any(n in ns for n in ("a", "b", "c")), "ไม่มีตัวแปรชื่อ a, b, c แล้ว", "เปลี่ยนชื่อให้สื่อความหมาย")
+    c.check(lambda: ns["pi"] == 3.14159 and ns["radius"] == 11.2, "pi = 3.14159 และ radius = 11.2")
+    c.check(lambda: close(ns["area"], 3.14159 * 11.2 * 11.2), "area = pi * radius * radius")
+    c.check(lambda: close(ns["circumference"], 2 * 3.14159 * 11.2), "circumference = 2 * pi * radius")
+    c.check(lambda: ns["area_rounded"] == 394.08, "area_rounded = 394.08", "ใช้ round(area, 2)")
+
+    def area_uses_names():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "area" for t in node.targets):
+                used = {n.id for n in ast.walk(node.value) if isinstance(n, ast.Name)}
+                return {"pi", "radius"} <= used
+        return False
+    c.check(area_uses_names, "area คำนวณจากตัวแปร pi และ radius (ไม่พิมพ์ตัวเลขตรง ๆ)")
+    return c
+
+
+LAB03_EXPRS = ["2", "2 ** 500", "2.2", "'2.2'", "2 < 2.2", "[1, 2, 3]", "(1, 2, 3)", "{1, 2}",
+               "{1: 42}", "None", "10 / 2", "10 // 2", "True + 1", "'3' * 2", "len('hello')"]
+
+
+def lab03(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    expected = {e: type(eval(e)).__name__ for e in LAB03_EXPRS}
+    check_answers(c, run.ns, tree_of(path), expected,
+                  "ตอบชื่อชนิดแบบที่ Python ใช้ เช่น \"int\" \"float\" \"str\" \"bool\" \"list\" \"NoneType\"",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip() == exp)
+    return c
+
+
+def lab04(path):
+    c = Checker()
+    cases = [((2566, 5, 2, 15.5), ["Gregorian year is 2023", "a + b = 7", "double price = 31.0"]),
+             ((2500, 40, 2, 0.25), ["Gregorian year is 1957", "a + b = 42", "double price = 0.5"])]
+    for inputs, exp in cases:
+        run = run_file(path, inputs)
+        if not must_run(c, run, "input() คืนค่าเป็น str เสมอ ต้องแปลงด้วย int() หรือ float() ก่อนคำนวณ"):
+            return c
+        for line in exp:
+            c.check(line in run.lines, "ป้อน {} → เห็นบรรทัด \"{}\"".format(inputs, line),
+                    "ถ้าได้ 52 แทน 7 แปลว่ายังเอา str มาต่อกัน")
+    return c
+
+
+def lab05(path):
+    c = Checker()
+    for sec in (9876, 3600, 59, 86399):
+        h, m, s = sec // 3600, sec % 3600 // 60, sec % 60
+        run = run_file(path, [sec])
+        if not must_run(c, run):
+            return c
+        line = "{} seconds = {} h {} m {} s".format(sec, h, m, s)
+        c.check(line in run.lines, "ป้อน {} → \"{}\"".format(sec, line), "ชั่วโมง = sec // 3600, เศษที่เหลือใช้ %")
+    tree = tree_of(path)
+    c.check(lambda: {"FloorDiv", "Mod"} <= bin_ops(tree), "ใช้ทั้ง // และ %")
+    expected = {"7 / 2": 3.5, "7 // 2": 3, "-7 // 2": -4, "7 % 3": 1, "-7 % 3": 2, "2 ** 10": 1024}
+    check_answers(c, run.ns, tree, expected, "/ ได้ float เสมอ · // ปัดลง (ไปทางลบ) · ระวังชนิด 3 กับ 3.0")
+    return c
+
+
+def lab06(path):
+    c = Checker()
+    for name, times in (("Andy", 3), ("Python", 2)):
+        run = run_file(path, [name, times])
+        if not must_run(c, run, "str + int ทำไม่ได้ ต้องแปลง int เป็น str ด้วย str() ก่อน"):
+            return c
+        border = "*" * (len(name) + 4)
+        exp = [border, "* " + name + " *", border, (name + "!") * times, "Length: " + str(len(name))]
+        c.check(run.lines == exp, "ป้อน {!r}, {} → ผลลัพธ์ 5 บรรทัดตรงตัวอย่าง".format(name, times),
+                "ได้จริง: {}".format(run.lines))
+    return c
+
+
+LAB07_EXPRS = ["2 + 3 * 4", "(2 + 3) * 4", "2 ** 3 ** 2", "10 - 4 - 3", "-2 ** 2", "17 % 5 * 2",
+               "7 // 2 * 2", "1 + 2 * 3 ** 2 / 9"]
+
+
+def lab07(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    tree = tree_of(path)
+    check_answers(c, run.ns, tree, {e: eval(e) for e in LAB07_EXPRS},
+                  "ลำดับ: () → ** (ขวาไปซ้าย) → * / // % → + - · ตัวที่มี / ได้ float")
+    c.check(lambda: run.ns["money"] == 90, "money สุดท้าย = 90", "100 → +50 → ×2 → −30 → //3")
+    c.check(lambda: {"Add", "Mult", "Sub", "FloorDiv"} <= aug_ops(tree), "ใช้ += *= -= //= ครบ 4 แบบ",
+            "เขียนแบบ money += 50 ไม่ใช่ money = money + 50")
+    return c
+
+
+# --------------------------------------------------------------------------
+# LAB 08–14 · 🟡 กลาง
+# --------------------------------------------------------------------------
+def lab08(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    x = 5
+    expected = {"a": (x < 6 and not (x > 4)), "b": (not (-x < 0 or x > 10)), "c": (x != 5 and x < 6),
+                "d": (not (x == 5) or x <= 5), "odd_one": "d"}
+    check_answers(c, ns, tree, expected, "แทน x = 5 ทีละส่วน แล้วคิด and/or/not ทีหลัง")
+    c.check(lambda: ns["same"] is False, "same = (d1 == d2) ได้ False", "0.1 + 0.1 + 0.1 ไม่เท่ากับ 0.3 พอดี")
+    c.check(lambda: ns["epsilon"] == 10 ** -10, "epsilon = 10 ** -10")
+    c.check(lambda: ns["close"] is True, "close = abs(d2 - d1) < epsilon ได้ True")
+    c.check(lambda: "abs" in called_names(tree), "ใช้ abs()")
+    return c
+
+
+def lab09(path):
+    c = Checker()
+    for year in (2024, 2023, 1900, 2000, 2100, 2400):
+        leap = (year % 4 == 0 and year % 100 != 0) or year % 400 == 0
+        run = run_file(path, [year])
+        if not must_run(c, run):
+            return c
+        line = "{} leap? {}".format(year, leap)
+        c.check(line in run.lines, "ป้อน {} → \"{}\"".format(year, line), "หาร 4 ลงตัว และ ไม่ลงตัว 100 · หรือ ลงตัว 400")
+    tree = tree_of(path)
+    c.check(lambda: not has_node(tree, ast.If), "ไม่ใช้ if (บทนี้ยังไม่เรียน)", "เขียนเป็น Boolean expression บรรทัดเดียว")
+    ops = {type(n.op).__name__ for n in ast.walk(tree) if isinstance(n, ast.BoolOp)} if tree else set()
+    c.check({"And", "Or"} <= ops, "ใช้ทั้ง and และ or")
+    return c
+
+
+def lab10(path):
+    c = Checker()
+    for x, y in ((10, 2), (10, 0), (1, 4), (0, 5)):
+        safe = (y != 0) and (x / y > 1)
+        safe_or = (y == 0) or (x / y == 0)
+        run = run_file(path, [x, y])
+        if not must_run(c, run, "ZeroDivisionError? สลับให้เช็ก y ก่อนหาร (short-circuit)"):
+            return c
+        c.check(run.lines[-2:] == ["safe: {}".format(safe), "safe_or: {}".format(safe_or)],
+                "ป้อน x={}, y={} → safe: {} / safe_or: {}".format(x, y, safe, safe_or), "ได้จริง: {}".format(run.lines))
+    run = run_file(path, [1, 1])
+    expected = {"calls_test1": 2, "calls_test2": 1, "result_test1": False, "result_test2": False,
+                "false_and_2_or_3": (False and 2 or 3)}
+    check_answers(c, run.ns, tree_of(path), expected, "and หยุดทันทีที่เจอ False · or หยุดทันทีที่เจอ True")
+    return c
+
+
+LAB11_EXPRS = ["None", "0", "0.0", "-1", "''", "' '", "'0'", "'False'", "[]", "[0]", "{}", "()", "0j"]
+
+
+def lab11(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    check_answers(c, run.ns, tree_of(path), {e: bool(eval(e)) for e in LAB11_EXPRS},
+                  "False คือ None, 0 ทุกชนิด และของว่าง ('' [] () {}) · นอกนั้น True")
+    return c
+
+
+def receipt12(item, price, qty):
+    return ["{:*^30}".format(" RECEIPT "),
+            "{:<14}{:>5}{:>11}".format("Item", "Qty", "Price"),
+            "-" * 30,
+            "{:<14}{:>5}{:>11.2f}".format(item, qty, price),
+            "-" * 30,
+            "{:<19}{:>11.2f}".format("Total", price * qty),
+            "=" * 30,
+            "Thank-you-for-coming",
+            "Paid in full"]
+
+
+def lab12(path):
+    c = Checker()
+    for item, price, qty in (("Latte", 65, 2), ("Thai Tea", 45.5, 3)):
+        run = run_file(path, [item, price, qty])
+        if not must_run(c, run):
+            return c
+        exp = receipt12(item, float(price), qty)
+        c.check(run.lines == exp, "ป้อน {!r}, {}, {} → ใบเสร็จตรงทุกบรรทัด".format(item, price, qty),
+                "เทียบทีละบรรทัด:\n      ต้องได้ {}\n      ได้จริง {}".format(exp, run.lines))
+    tree = tree_of(path)
+    c.check(lambda: {"sep", "end"} <= keyword_names(tree), "ใช้ print(..., sep=...) และ print(..., end=...)")
+    c.check(lambda: "format" in called_names(tree), "ใช้ .format()")
+    return c
+
+
+def lab13(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    c.check(lambda: call(ns["square"], 4)[0] == 16 and call(ns["square"], -3)[0] == 9
+            and call(ns["square"], 1.5)[0] == 2.25, "square(4)=16, square(-3)=9, square(1.5)=2.25",
+            "ต้อง return ไม่ใช่ print")
+    c.check(lambda: call(ns["hypotenuse"], 3, 4)[0] == 5.0 and call(ns["hypotenuse"], 5, 12)[0] == 13.0,
+            "hypotenuse(3, 4)=5.0, hypotenuse(5, 12)=13.0", "((a ** 2) + (b ** 2)) ** 0.5")
+    c.check(lambda: call(ns["average3"], 1, 2, 3)[0] == 2.0 and close(call(ns["average3"], 70, 85, 90)[0], 245 / 3),
+            "average3(1, 2, 3) = 2.0", "ระวังลำดับ: (a + b + c) / 3")
+
+    def greet_ok():
+        res, out = call(ns["greet"], "Andy")
+        return res is None and out.strip() == "Hello, Andy!"
+    c.check(greet_ok, "greet(\"Andy\") พิมพ์ Hello, Andy! และคืนค่า None (void function)")
+    c.check(lambda: not call(ns["square"], 2)[1], "square() ไม่ print อะไร (fruitful function คืนค่าอย่างเดียว)")
+    c.check(lambda: ns["result"] == 25, "result = square(5) ได้ 25", "เรียกใช้ฟังก์ชันแล้วเก็บค่าในตัวแปร")
+    return c
+
+
+def lab14(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns = run.ns
+    c.check(lambda: ns["c_to_f"](100) == 212 and ns["c_to_f"](0) == 32, "c_to_f(100)=212, c_to_f(0)=32",
+            "F = 9 / 5 * C + 32")
+    c.check(lambda: close(ns["f_to_c"](212), 100) and close(ns["f_to_c"](98.6), 37), "f_to_c(212)=100, f_to_c(98.6)≈37",
+            "C = (F - 32) * 5 / 9")
+    ae = lambda *a, **k: ns["almost_equal"](*a, **k)  # noqa: E731
+    c.check(lambda: ae(0.1 + 0.1 + 0.1, 0.3) is True and ae(1, 1.001) is False, "almost_equal(0.1*3, 0.3)=True, (1, 1.001)=False")
+    c.check(lambda: ae(1, 1.001, epsilon=0.01) is True, "almost_equal(1, 1.001, epsilon=0.01) = True")
+    c.check(lambda: inspect.signature(ns["almost_equal"]).parameters["epsilon"].default == 10 ** -10,
+            "epsilon มีค่าเริ่มต้น 10 ** -10", "def almost_equal(d1, d2, epsilon=10 ** -10):")
+    c.check(lambda: ae(ns["f_to_c"](ns["c_to_f"](37.5)), 37.5), "แปลงไปแล้วกลับมาได้ค่าเดิม (37.5)")
+    c.check(lambda: ns["describe"](37) == "37.0C = 98.6F" and ns["describe"](-40) == "-40.0C = -40.0F",
+            "describe(37) = \"37.0C = 98.6F\"", "ใช้ \"{:.1f}C = {:.1f}F\".format(...)")
+    return c
+
+
+# --------------------------------------------------------------------------
+# LAB 15–20 · 🔴 ยาก
+# --------------------------------------------------------------------------
+PARROT_DEF = ("def parrot(voltage, state='a stiff', action='voom', type='Norwegian Blue'):\n"
+              "    return voltage\n")
+PARROT_CALLS = ["parrot(1000)", "parrot(voltage=1000)", "parrot(voltage=1000000, action='VOOOOOM')",
+                "parrot(action='VOOOOOM', voltage=1000000)", "parrot('a million', 'bereft of life', 'jump')",
+                "parrot()", "parrot(voltage=5.0, 'dead')", "parrot(110, voltage=220)", "parrot(actor='John Cleese')"]
+
+
+def parrot_expected(call_src):
+    env = {}
+    exec(PARROT_DEF, env)
+    try:
+        exec(compile(call_src, "<call>", "exec"), env)
+        return "ok"
+    except (SyntaxError, TypeError):
+        return "error"
+
+
+def lab15(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns = run.ns
+    tp = lambda *a, **k: ns["total_price"](*a, **k)  # noqa: E731
+    c.check(lambda: tp(100) == 107.0, "total_price(100) = 107.0", "qty=1, vat=7, discount=0 เป็นค่าเริ่มต้น")
+    c.check(lambda: tp(100, 3) == 321.0, "total_price(100, 3) = 321.0")
+    c.check(lambda: tp(100, discount=10) == 96.3, "total_price(100, discount=10) = 96.3", "ลดก่อน แล้วค่อยบวก VAT · round(..., 2)")
+    c.check(lambda: tp(price=50, qty=2, vat=0) == 100.0, "total_price(price=50, qty=2, vat=0) = 100.0")
+    c.check(lambda: tp(200, 2, discount=50, vat=10) == 220.0, "total_price(200, 2, discount=50, vat=10) = 220.0")
+    c.check(lambda: [p.default for p in inspect.signature(ns["total_price"]).parameters.values()]
+            == [inspect.Parameter.empty, 1, 7, 0], "ลำดับพารามิเตอร์ (price, qty=1, vat=7, discount=0)")
+    check_answers(c, ns, tree_of(path), {k: parrot_expected(k) for k in PARROT_CALLS},
+                  "error เกิดเมื่อ: ขาดตัวที่จำเป็น · positional ตามหลัง keyword · ส่งค่าซ้ำ · ชื่อที่ไม่มี",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
+    return c
+
+
+LAB16_SNIPPETS = {
+    "s1": "x = 8\ndef f():\n    x = 5\nf()\nprint(x)\n",
+    "s2": "def f(value):\n    value += 20\nvalue = 10\nf(value)\nprint(value)\n",
+    "s3": ("def f(x):\n    y = 1\n    x = x + y\n    print(\"x =\", x)\n    return x\n"
+           "x = 3\ny = 2\nz = f(x)\nprint(\"z =\", z)\nprint(\"x =\", x)\nprint(\"y =\", y)\n"),
+    "s4": "i = 5\ndef f(arg=i):\n    print(arg)\ni = 6\nf()\n",
+    "s5": "def mystery():\n    x = 2\n    y = \"101\"\n    print(y * x)\nmystery()\n",
+    "s6": "x = \"CS\"\ny = 101\nprint(\"a {1}, b {0}\".format(x, y))\n",
+    "s7": "def inc(n):\n    return n + 1\ncount = 0\ncount = inc(count)\ninc(count)\ncount = inc(count)\nprint(count)\n",
+}
+
+
+def snippet_output(src):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        exec(src, {})
+    return buf.getvalue().strip()
+
+
+def lab16(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns = run.ns
+    norm = lambda s: "\n".join(ln.rstrip() for ln in s.replace("\r\n", "\n").strip().split("\n"))  # noqa: E731
+    check_answers(c, ns, tree_of(path), {k: snippet_output(v) for k, v in LAB16_SNIPPETS.items()},
+                  "ตัวแปรในฟังก์ชันเป็น local · ค่า default ถูกคำนวณตอน def · ผลที่ไม่ได้เก็บใส่ตัวแปรจะหายไป",
+                  compare=lambda got, exp: isinstance(got, str) and norm(got) == exp)
+    c.check(lambda: ns["apply_bonus"](70) == 90 and ns["apply_bonus"](70, bonus=5) == 75,
+            "apply_bonus(70)=90, apply_bonus(70, bonus=5)=75", "ฟังก์ชันต้อง return ค่าใหม่")
+    c.check(lambda: ns["final_score"] == 90, "final_score = 90", "final_score = apply_bonus(score)")
+    return c
+
+
+def lab17(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    c.check(lambda: ns["min_max"](3, 9, 1) == (1, 9) and ns["min_max"](5, 5, 5) == (5, 5), "min_max(3, 9, 1) = (1, 9)",
+            "return ค่าน้อยสุด, ค่ามากสุด")
+    c.check(lambda: ns["split_time"](3725) == (1, 2, 5) and ns["split_time"](59) == (0, 0, 59), "split_time(3725) = (1, 2, 5)")
+    c.check(lambda: ns["total_seconds"](1, 2, 5) == 3725, "total_seconds(1, 2, 5) = 3725")
+    c.check(lambda: all(ns["total_seconds"](*ns["split_time"](n)) == n for n in (0, 59, 3725, 86399)),
+            "total_seconds(*split_time(n)) == n")
+    c.check(lambda: ns["swap"](1, "a") == ("a", 1), "swap(1, \"a\") = (\"a\", 1)")
+    c.check(lambda: (ns["h"], ns["m"], ns["s"]) == (1, 2, 5), "h, m, s = split_time(3725) ได้ 1, 2, 5",
+            "unpack ค่าที่ return ออกมาใส่ 3 ตัวแปรในบรรทัดเดียว")
+    c.check(lambda: ns["hyp_from_pair"]((3, 4)) == 5.0, "hyp_from_pair((3, 4)) = 5.0")
+    c.check(lambda: has_node(find_func(tree, "hyp_from_pair"), ast.Starred), "hyp_from_pair ใช้ hypotenuse(*pair)")
+    c.check(lambda: ns["area_from_dict"]({"width": 3, "height": 4}) == 12, "area_from_dict({'width': 3, 'height': 4}) = 12")
+    c.check(lambda: any(isinstance(n, ast.Call) and any(k.arg is None for k in n.keywords)
+                        for n in ast.walk(find_func(tree, "area_from_dict"))), "area_from_dict ใช้ area_rect(**d)")
+    return c
+
+
+def lab18(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run, "บั๊กแรกคือ SyntaxError อ่านเลขบรรทัดจาก error แล้วแก้"):
+        return c
+    ns = run.ns
+    c.check(lambda: close(ns["circle_area"](2), 3.14159 * 4), "บั๊ก 1 · circle_area(2) ≈ 12.566", "ฟังก์ชันลืม return")
+    c.check(lambda: ns["to_int_sum"]("5", "2") == 7, "บั๊ก 2 · to_int_sum(\"5\", \"2\") = 7", "str + str คือการต่อข้อความ")
+    c.check(lambda: ns["average"](4, 6) == 5.0, "บั๊ก 3 · average(4, 6) = 5.0", "ลำดับการคำนวณ / ก่อน +")
+    c.check(lambda: [ns["is_teen"](a) for a in (12, 13, 19, 20)] == [False, True, True, False],
+            "บั๊ก 4 · is_teen: 13 และ 19 เป็นวัยรุ่น, 12 และ 20 ไม่ใช่", "ขอบเขต > กับ >=")
+    c.check(lambda: ns["full_name"]("Jon", "Snow") == "Jon Snow", "บั๊ก 5 · full_name(\"Jon\", \"Snow\") = \"Jon Snow\"")
+    c.check(lambda: ns["is_same"](0.1 * 3, 0.3) is True and ns["is_same"](1, 1.1) is False,
+            "บั๊ก 6 · is_same(0.1 * 3, 0.3) = True", "ห้ามใช้ == กับ float ใช้ abs(x - y) < 1e-9")
+    return c
+
+
+def lab19(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    c.check(lambda: close(ns["bmi"](70, 175), 70 / 1.75 ** 2), "bmi(70, 175) ≈ 22.857", "ส่วนสูงเป็น cm ต้องหาร 100 ก่อน")
+    c.check(lambda: ns["bmi_rounded"](70, 175) == 22.9 and ns["bmi_rounded"](90, 170) == 31.1, "bmi_rounded(70, 175) = 22.9")
+    c.check(lambda: ns["is_normal"](22.9) is True and ns["is_normal"](23) is False and ns["is_normal"](18.5) is True,
+            "is_normal: 18.5 ≤ bmi < 23", "18.5 <= b < 23")
+    c.check(lambda: [ns["days_in_february"](y) for y in (2024, 2023, 1900, 2000)] == [29, 28, 28, 29],
+            "days_in_february(2024)=29, 2023=28, 1900=28, 2000=29", "True มีค่าเท่ากับ 1 · 28 + is_leap(year)")
+    c.check(lambda: ns["report"]("Andy", 70, 175) == "Andy: BMI 22.9 normal=True"
+            and ns["report"]("Bo", 90, 170) == "Bo: BMI 31.1 normal=False", "report(\"Andy\", 70, 175)")
+    c.check(lambda: not has_node(tree, ast.If) and not has_node(tree, ast.IfExp), "ไม่ใช้ if เลยทั้งไฟล์")
+    c.check(lambda: "bmi" in called_names(find_func(tree, "bmi_rounded"))
+            and "is_leap" in called_names(find_func(tree, "days_in_february"))
+            and {"bmi_rounded", "is_normal"} <= called_names(find_func(tree, "report")),
+            "ฟังก์ชันเรียกใช้ฟังก์ชันอื่น (ไม่เขียนสูตรซ้ำ)", "bmi_rounded→bmi · days_in_february→is_leap · report→bmi_rounded, is_normal")
+    return c
+
+
+def receipt20(item, price, qty=1, member_rate=0, vat=7):
+    subtotal = price * qty
+    after = subtotal * (1 - member_rate / 100)
+    total = after * (1 + vat / 100)
+    line = lambda label, amount: "{:<18}{:>12.2f}".format(label, amount)  # noqa: E731
+    return "\n".join(["{:*^30}".format(" CAFE CMU "),
+                      line("{} x{}".format(item, qty), subtotal),
+                      line("Discount {}%".format(member_rate), subtotal - after),
+                      line("VAT {}%".format(vat), total - after),
+                      line("Total", total),
+                      "*" * 30])
+
+
+def lab20(path):
+    c = Checker()
+    run = run_file(path, ["Latte", "65", "2", "10"])
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    c.check(lambda: ns["line_total"](65, 2) == 130 and ns["line_total"](50) == 50, "line_total(65, 2)=130, line_total(50)=50")
+    c.check(lambda: close(ns["apply_discount"](200, 10), 180) and ns["apply_discount"](200) == 200,
+            "apply_discount(200, 10)=180, apply_discount(200)=200")
+    c.check(lambda: close(ns["add_vat"](100), 107) and close(ns["add_vat"](100, vat=10), 110), "add_vat(100)=107, add_vat(100, vat=10)=110")
+    c.check(lambda: ns["format_line"]("Total", 125.19) == "{:<18}{:>12.2f}".format("Total", 125.19),
+            "format_line(\"Total\", 125.19) กว้าง 30 ตัวอักษร", "\"{:<18}{:>12.2f}\".format(label, amount)")
+    c.check(lambda: ns["make_receipt"]("Latte", 65, 2, member_rate=10) == receipt20("Latte", 65, 2, 10),
+            "make_receipt(\"Latte\", 65, 2, member_rate=10) ตรงทุกบรรทัด")
+    c.check(lambda: ns["make_receipt"]("Mocha", 70.5) == receipt20("Mocha", 70.5),
+            "make_receipt(\"Mocha\", 70.5) ใช้ค่าเริ่มต้น qty=1, member_rate=0, vat=7")
+    c.check(lambda: {"line_total", "apply_discount", "add_vat", "format_line"} <= called_names(find_func(tree, "make_receipt")),
+            "make_receipt เรียกใช้ 4 ฟังก์ชันย่อย (divide and conquer)")
+    c.check(lambda: run.out.strip() == receipt20("Latte", 65.0, 2, 10),
+            "รันทั้งไฟล์ ป้อน Latte / 65 / 2 / 10 → พิมพ์ใบเสร็จถูกต้อง",
+            "ต้องได้:\n{}\n      ได้จริง:\n{}".format(receipt20("Latte", 65.0, 2, 10), run.out.strip()))
+    run2 = run_file(path, ["Thai Tea", "45.5", "3", "0"])
+    c.check(lambda: run2.error is None and run2.out.strip() == receipt20("Thai Tea", 45.5, 3, 0),
+            "ป้อน Thai Tea / 45.5 / 3 / 0 → ใบเสร็จถูกต้อง")
+    return c
+
+
+# --------------------------------------------------------------------------
+# ทะเบียน LAB
+# --------------------------------------------------------------------------
+EASY, MID, HARD = "🟢", "🟡", "🔴"
+LABS = {
+    1: (EASY, "ตั้งชื่อตัวแปรให้ถูกกฎ", "lab01_variable_names.py", lab01),
+    2: (EASY, "พื้นที่วงกลม ตั้งชื่อให้สื่อความหมาย", "lab02_circle_area.py", lab02),
+    3: (EASY, "นักสืบ type()", "lab03_type_detective.py", lab03),
+    4: (EASY, "input() ให้ str เสมอ", "lab04_input_convert.py", lab04),
+    5: (EASY, "/ // % แปลงวินาที", "lab05_time_convert.py", lab05),
+    6: (EASY, "ตัวดำเนินการกับ str ป้ายชื่อ", "lab06_name_banner.py", lab06),
+    7: (EASY, "ลำดับการคำนวณ + กระปุกออมสิน", "lab07_precedence.py", lab07),
+    8: (MID, "Boolean และกับดัก float", "lab08_compare_float.py", lab08),
+    9: (MID, "and / or / not ปีอธิกสุรทิน", "lab09_leap_year.py", lab09),
+    10: (MID, "Short-circuit หารอย่างปลอดภัย", "lab10_short_circuit.py", lab10),
+    11: (MID, "ค่าความจริงของทุกอย่าง", "lab11_truthiness.py", lab11),
+    12: (MID, "print + format ใบเสร็จ", "lab12_receipt_format.py", lab12),
+    13: (MID, "ฟังก์ชันแรก def / return", "lab13_first_functions.py", lab13),
+    14: (MID, "ฟังก์ชันแปลงอุณหภูมิ", "lab14_temperature.py", lab14),
+    15: (HARD, "Keyword argument + ค่าเริ่มต้น", "lab15_keyword_default.py", lab15),
+    16: (HARD, "Scope ทายผลลัพธ์", "lab16_scope_predict.py", lab16),
+    17: (HARD, "Unpacking อาร์กิวเมนต์และค่าคืน", "lab17_unpacking.py", lab17),
+    18: (HARD, "ล่าบั๊ก 7 ตัว", "lab18_debug_hunt.py", lab18),
+    19: (HARD, "แบ่งงานเป็นฟังก์ชัน BMI", "lab19_bmi_divide_conquer.py", lab19),
+    20: (HARD, "Capstone ใบเสร็จร้านกาแฟ", "lab20_capstone_cafe.py", lab20),
+}
+
+
+def run_lab(n, folder, verbose=True):
+    level, title, fname, fn = LABS[n]
+    path = folder / fname
+    if verbose:
+        print("\n{} LAB {:02d} · {}  ({})".format(level, n, title, path.relative_to(HERE.parent)))
+    if not path.exists():
+        if verbose:
+            print("  ❌ ไม่พบไฟล์")
+        return False
+    c = fn(path)
+    if verbose:
+        for ok, msg, hint in c.items:
+            print("  {} {}".format("✅" if ok else "❌", msg))
+            if not ok and hint:
+                print("      💡 " + hint)
+        done = sum(ok for ok, _, _ in c.items)
+        print("  ผล: {}/{} ข้อย่อย → {}".format(done, len(c.items), "ผ่าน 🎉" if c.passed else "ยังไม่ผ่าน"))
+    return c.passed
+
+
+def main(argv):
+    folder = SOL_DIR if "--solution" in argv else LAB_DIR
+    args = [a for a in argv if not a.startswith("--")]
+    if not args:
+        print(__doc__)
+        return 0
+    nums = list(LABS) if args == ["all"] else [int(a) for a in args]
+    results = {n: run_lab(n, folder) for n in nums}
+    if len(nums) > 1:
+        print("\n" + "=" * 46)
+        print("สรุปคะแนน")
+        for level, name in ((EASY, "ง่าย  LAB 01–07"), (MID, "กลาง LAB 08–14"), (HARD, "ยาก  LAB 15–20")):
+            ns = [n for n in nums if LABS[n][0] == level]
+            if ns:
+                marks = " ".join("{:02d}{}".format(n, "✅" if results[n] else "·") for n in ns)
+                print("{} {}  {}/{}   {}".format(level, name, sum(results[n] for n in ns), len(ns), marks))
+        total = sum(results.values())
+        print("รวม {}/{} LAB".format(total, len(nums)))
+    return 0 if all(results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

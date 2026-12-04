@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" font-family="Sarabun, 'Leelawadee UI', Tahoma, sans-serif">
+  <rect width="980" height="330" fill="#fbfaf7"/>
+  <text x="24" y="38" font-size="22" font-weight="700" fill="#1f2937">กายวิภาคของฟังก์ชัน · นิยามไว้ก่อน แล้ว "ปลุก" ด้วยการเรียก</text>
+  <rect x="250" y="62" width="470" height="236" rx="10" fill="#111827"/>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="17">
+    <text x="270" y="96"><tspan fill="#c084fc">def </tspan><tspan fill="#fde047">hypotenuse</tspan><tspan fill="#e5e7eb">(</tspan><tspan fill="#7dd3fc">a, b</tspan><tspan fill="#e5e7eb">):</tspan></text>
+    <text x="270" y="126" fill="#e5e7eb">    <tspan fill="#86efac">h</tspan> = ((a ** 2) + (b ** 2)) ** 0.5</text>
+    <text x="270" y="156"><tspan fill="#c084fc">    return </tspan><tspan fill="#86efac">h</tspan></text>
+    <text x="270" y="200" fill="#e5e7eb"><tspan fill="#fca5a5">s1</tspan> = int(input("a: "))</text>
+    <text x="270" y="228" fill="#e5e7eb"><tspan fill="#fca5a5">s2</tspan> = int(input("b: "))</text>
+    <text x="270" y="256" fill="#e5e7eb"><tspan fill="#fca5a5">h</tspan> = <tspan fill="#fde047">hypotenuse</tspan>(<tspan fill="#fdba74">s1, s2</tspan>)</text>
+    <text x="270" y="284" fill="#e5e7eb">print("{:.2f}".format(h))</text>
+  </g>
+  <g font-size="14">
+    <text x="24" y="96" fill="#7c3aed" font-weight="700">นิยามฟังก์ชัน (def)</text>
+    <text x="24" y="116" fill="#6b7280">ยังไม่ทำงาน = "โค้ดที่หลับอยู่"</text>
+    <text x="24" y="146" fill="#16a34a" font-weight="700">ตัวแปร local</text>
+    <text x="24" y="166" fill="#6b7280">h ในฟังก์ชัน อยู่แค่ข้างใน</text>
+    <text x="24" y="228" fill="#dc2626" font-weight="700">ตัวแปร global</text>
+    <text x="24" y="248" fill="#6b7280">h ข้างนอก เป็นคนละตัว</text>
+    <text x="740" y="96" fill="#0284c7" font-weight="700">พารามิเตอร์ (a, b)</text>
+    <text x="740" y="116" fill="#6b7280">ชื่อที่รอรับค่า</text>
+    <text x="740" y="156" fill="#7c3aed" font-weight="700">return h</text>
+    <text x="740" y="176" fill="#6b7280">ส่งค่ากลับ (fruitful)</text>
+    <text x="740" y="256" fill="#ea580c" font-weight="700">เรียกใช้ + อาร์กิวเมนต์</text>
+    <text x="740" y="276" fill="#6b7280">s1 → a, s2 → b (positional)</text>
+  </g>
+</svg>

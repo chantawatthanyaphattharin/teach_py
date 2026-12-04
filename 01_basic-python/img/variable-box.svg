@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" font-family="Sarabun, 'Leelawadee UI', Tahoma, sans-serif">
+  <rect width="980" height="300" fill="#fbfaf7"/>
+  <text x="24" y="38" font-size="22" font-weight="700" fill="#1f2937">ตัวแปร = ป้ายชื่อที่ชี้ไปหาค่า (ไม่ใช่กล่องเก็บค่า)</text>
+  <!-- left: name = value -->
+  <g font-family="Consolas, 'Courier New', monospace" font-size="18" fill="#111827">
+    <text x="40" y="92">the_sum = 0</text>
+    <text x="40" y="160">the_sum = the_sum + 1</text>
+    <text x="40" y="228">the_sum = True</text>
+  </g>
+  <g font-size="14" fill="#6b7280">
+    <text x="40" y="114">สร้างป้าย the_sum ชี้ไปที่ 0 (int)</text>
+    <text x="40" y="182">ย้ายป้ายไปชี้ 1 · ค่า 0 ไม่มีใครชี้ → ขยะ</text>
+    <text x="40" y="250">ย้ายไปชี้ True (bool) · ชนิดเปลี่ยนได้ = dynamic typing</text>
+  </g>
+  <!-- right: tag and values -->
+  <rect x="520" y="130" width="120" height="44" rx="8" fill="#fde68a" stroke="#b45309"/>
+  <text x="540" y="158" font-size="18" font-family="Consolas, monospace" fill="#78350f">the_sum</text>
+  <circle cx="820" cy="80" r="30" fill="#e5e7eb" stroke="#9ca3af" stroke-dasharray="5 4"/>
+  <text x="812" y="87" font-size="20" fill="#9ca3af" font-family="Consolas, monospace">0</text>
+  <text x="858" y="86" font-size="13" fill="#9ca3af">🗑️ garbage</text>
+  <circle cx="820" cy="160" r="30" fill="#e5e7eb" stroke="#9ca3af" stroke-dasharray="5 4"/>
+  <text x="812" y="167" font-size="20" fill="#9ca3af" font-family="Consolas, monospace">1</text>
+  <circle cx="820" cy="240" r="34" fill="#bbf7d0" stroke="#16a34a" stroke-width="2"/>
+  <text x="796" y="247" font-size="18" fill="#14532d" font-family="Consolas, monospace">True</text>
+  <text x="864" y="246" font-size="13" fill="#15803d">bool</text>
+  <g stroke-width="2.5" fill="none">
+    <path d="M640 145 Q720 90 788 82" stroke="#d1d5db" stroke-dasharray="6 5"/>
+    <path d="M640 152 L788 160" stroke="#d1d5db" stroke-dasharray="6 5"/>
+    <path d="M640 162 Q720 230 784 238" stroke="#16a34a" marker-end="url(#v)"/>
+  </g>
+  <defs><marker id="v" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#16a34a"/></marker></defs>
+</svg>

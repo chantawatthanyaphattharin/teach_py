@@ -1,0 +1,13 @@
+# สไลด์ต้นฉบับของวิชา 204217 เก็บไว้ในเครื่องเท่านั้น (ลิขสิทธิ์ของผู้สอน)
+*.pdf
+*.pptx
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
