@@ -4,7 +4,7 @@
 วิธีใช้ (เปิด terminal ในโฟลเดอร์ 02_lab)
     python check.py 1            ตรวจ LAB 1
     python check.py 1 2 3        ตรวจหลาย LAB
-    python check.py all          ตรวจทั้ง 20 LAB + สรุปคะแนน
+    python check.py all          ตรวจทั้ง 21 LAB + สรุปคะแนน
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -634,6 +634,64 @@ def lab20(path):
 
 
 # --------------------------------------------------------------------------
+# LAB 21 · 🟡 เสริม (ทำต่อจาก LAB 14)
+# --------------------------------------------------------------------------
+LAB21_KINDS = ["x = 5", "x + 2", "x == 10", "y = x + 2", "x += 1", "len('hello') + 1", "'CS' * 2"]
+
+LAB21_SNIPPETS = {
+    "p1": "x = 10\nx * 2\nx + 1\nprint(x)\n",
+    "p2": "r = print(\"hi\")\nprint(r)\n",
+    "p3": "def double(n):\n    return n * 2\nn = 3\ndouble(n)\nprint(n)\n",
+    "p4": "def double(n):\n    return n * 2\nprint(double(3) + double(4))\n",
+    "p5": "def show(n):\n    print(n * 2)\ntotal = show(5)\nprint(total)\n",
+}
+
+
+def kind_of(code):
+    """expression = เอาไปไว้ขวามือของ = ได้"""
+    try:
+        compile("_v = ({})".format(code), "<kind>", "exec")
+        return "expression"
+    except SyntaxError:
+        return "statement"
+
+
+def discarded_exprs(tree):
+    """บรรทัดที่คำนวณค่าแล้วไม่ได้เก็บ (ไม่นับการเรียกฟังก์ชันและ docstring)"""
+    return [n.lineno for n in ast.walk(tree)
+            if isinstance(n, ast.Expr) and not isinstance(n.value, (ast.Call, ast.Constant))]
+
+
+def lab21(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    expected = {k: kind_of(k) for k in LAB21_KINDS}
+    expected.update({k: snippet_output(src) for k, src in LAB21_SNIPPETS.items()})
+    norm = lambda v: v.strip().lower() if isinstance(v, str) else v  # noqa: E731
+    check_answers(c, ns, tree, expected,
+                  "ส่วน A: ลองนึกว่าเอาไปไว้หลัง y = ได้ไหม · ส่วน B: บรรทัดที่คำนวณแล้วไม่ได้เก็บ ผลหายไป และ print คืน None",
+                  compare=lambda got, exp: isinstance(got, str) and
+                  (norm(got) == exp if exp in ("statement", "expression") else got.strip() == exp))
+    c.check(lambda: abs(ns["final_price"] - 120.0) < 1e-9, "ส่วน C: final_price = 120.0",
+            "ผลของ price * 0.9 ต้องเก็บกลับเข้า price ก่อน แล้วค่อยบวก 30")
+    c.check(lambda: sum(isinstance(n, (ast.Assign, ast.AugAssign)) and any(
+                isinstance(t, ast.Name) and t.id == "price"
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target]))
+                for n in tree.body) >= 3,
+            "ส่วน C: price ถูกเปลี่ยนค่าทีละขั้น (ลดราคา แล้วบวกค่าส่ง)",
+            "เขียน price = price * 0.9 หรือ price *= 0.9 ห้ามพิมพ์ 120.0 ตรง ๆ")
+    c.check(lambda: abs(ns["add_vat"](100) - 107.0) < 1e-9 and abs(ns["add_vat"](200) - 214.0) < 1e-9,
+            "ส่วน C: add_vat(100) ≈ 107.0 และ add_vat(200) ≈ 214.0", "ฟังก์ชันต้อง return ค่าที่คำนวณ")
+    left = discarded_exprs(tree)
+    c.check(not left, "ไม่มีบรรทัดที่คำนวณแล้วทิ้งค่า",
+            "บรรทัด {} ยังคำนวณแล้วไม่ได้เก็บหรือ return".format(", ".join(map(str, left))))
+    return c
+
+
+# --------------------------------------------------------------------------
 # ทะเบียน LAB
 # --------------------------------------------------------------------------
 EASY, MID, HARD = "🟢", "🟡", "🔴"
@@ -658,6 +716,7 @@ LABS = {
     18: (HARD, "ล่าบั๊ก 7 ตัว", "lab18_debug_hunt.py", lab18),
     19: (HARD, "แบ่งงานเป็นฟังก์ชัน BMI", "lab19_bmi_divide_conquer.py", lab19),
     20: (HARD, "Capstone ใบเสร็จร้านกาแฟ", "lab20_capstone_cafe.py", lab20),
+    21: (MID, "Statement กับ Expression", "lab21_statement_expression.py", lab21),
 }
 
 
@@ -692,7 +751,7 @@ def main(argv):
     if len(nums) > 1:
         print("\n" + "=" * 46)
         print("สรุปคะแนน")
-        for level, name in ((EASY, "ง่าย  LAB 01–07"), (MID, "กลาง LAB 08–14"), (HARD, "ยาก  LAB 15–20")):
+        for level, name in ((EASY, "ง่าย  LAB 01–07     "), (MID, "กลาง LAB 08–14 · 21"), (HARD, "ยาก  LAB 15–20     ")):
             ns = [n for n in nums if LABS[n][0] == level]
             if ns:
                 marks = " ".join("{:02d}{}".format(n, "✅" if results[n] else "·") for n in ns)

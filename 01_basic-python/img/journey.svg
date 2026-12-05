@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 360" font-family="Sarabun, 'Leelawadee UI', Tahoma, sans-serif">
   <rect width="980" height="360" fill="#fbfaf7"/>
-  <text x="24" y="40" font-size="24" font-weight="700" fill="#1f2937">เส้นทาง 20 LAB · แบ่ง 3 ระดับ</text>
+  <text x="24" y="40" font-size="24" font-weight="700" fill="#1f2937">เส้นทาง 21 LAB · แบ่ง 3 ระดับ</text>
   <text x="24" y="64" font-size="14" fill="#6b7280">ทำตามลำดับ · ผ่านครบระดับแล้วค่อยขึ้นระดับถัดไป · ตรวจทุก LAB ด้วย python check.py N</text>
 
   <!-- zones -->
@@ -8,7 +8,7 @@
   <rect x="340" y="84" width="300" height="250" rx="14" fill="#fef9c3" stroke="#ca8a04"/>
   <rect x="660" y="84" width="300" height="250" rx="14" fill="#fee2e2" stroke="#dc2626"/>
   <text x="36"  y="114" font-size="18" font-weight="700" fill="#15803d">🟢 ง่าย · LAB 01–07</text>
-  <text x="356" y="114" font-size="18" font-weight="700" fill="#a16207">🟡 กลาง · LAB 08–14</text>
+  <text x="356" y="114" font-size="18" font-weight="700" fill="#a16207">🟡 กลาง · LAB 08–14 + 21</text>
   <text x="676" y="114" font-size="18" font-weight="700" fill="#b91c1c">🔴 ยาก · LAB 15–20</text>
   <text x="36"  y="136" font-size="13" fill="#166534">ตัวแปร · ชนิดข้อมูล · ตัวดำเนินการ</text>
   <text x="356" y="136" font-size="13" fill="#854d0e">Boolean · format · ฟังก์ชันแรก</text>
@@ -30,6 +30,7 @@
     <text x="356" y="258">12 print + format ใบเสร็จ</text>
     <text x="356" y="281">13 ฟังก์ชันแรก def / return</text>
     <text x="356" y="304">14 ฟังก์ชันแปลงอุณหภูมิ</text>
+    <text x="356" y="327">21 Statement / Expression</text>
 
     <text x="676" y="166">15 Keyword arg + default</text>
     <text x="676" y="189">16 Scope ทายผลลัพธ์</text>
