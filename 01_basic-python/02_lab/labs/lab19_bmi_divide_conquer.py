@@ -11,7 +11,7 @@
   report(name, weight_kg, height_cm) → "Andy: BMI 22.9 normal=True"
                                      ต้องเรียก bmi_rounded และ is_normal
 
-🔥 ท้าทาย: ห้ามใช้ if ทั้งไฟล์ (คำใบ้: True + 28 ได้เท่าไหร่?)
+🔥 ท้าทาย: ห้ามใช้ if ทั้งไฟล์ (คำใบ้: ย้อนดู LAB 03 ข้อ True + 1)
 
 ตรวจ:  python check.py 19
 """

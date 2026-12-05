@@ -290,7 +290,7 @@ def lab05(path):
         if not must_run(c, run):
             return c
         line = "{} seconds = {} h {} m {} s".format(sec, h, m, s)
-        c.check(line in run.lines, "ป้อน {} → \"{}\"".format(sec, line), "ชั่วโมง = sec // 3600, เศษที่เหลือใช้ %")
+        c.check(line in run.lines, "ป้อน {} → \"{}\"".format(sec, line), "ใช้ // หาจำนวนชั่วโมงเต็ม แล้วใช้ % หาวินาทีที่เหลือ")
     tree = tree_of(path)
     c.check(lambda: {"FloorDiv", "Mod"} <= bin_ops(tree), "ใช้ทั้ง // และ %")
     expected = {"7 / 2": 3.5, "7 // 2": 3, "-7 // 2": -4, "7 % 3": 1, "-7 % 3": 2, "2 ** 10": 1024}
@@ -302,7 +302,7 @@ def lab06(path):
     c = Checker()
     for name, times in (("Andy", 3), ("Python", 2)):
         run = run_file(path, [name, times])
-        if not must_run(c, run, "str + int ทำไม่ได้ ต้องแปลง int เป็น str ด้วย str() ก่อน"):
+        if not must_run(c, run, "str + int ทำไม่ได้ ต้องทำให้สองข้างเป็นชนิดเดียวกันก่อน"):
             return c
         border = "*" * (len(name) + 4)
         exp = [border, "* " + name + " *", border, (name + "!") * times, "Length: " + str(len(name))]
@@ -342,10 +342,10 @@ def lab08(path):
     expected = {"a": (x < 6 and not (x > 4)), "b": (not (-x < 0 or x > 10)), "c": (x != 5 and x < 6),
                 "d": (not (x == 5) or x <= 5), "odd_one": "d"}
     check_answers(c, ns, tree, expected, "แทน x = 5 ทีละส่วน แล้วคิด and/or/not ทีหลัง")
-    c.check(lambda: ns["same"] is False, "same = (d1 == d2) ได้ False", "0.1 + 0.1 + 0.1 ไม่เท่ากับ 0.3 พอดี")
-    c.check(lambda: ns["epsilon"] == 10 ** -10, "epsilon = 10 ** -10")
-    c.check(lambda: ns["close"] is True, "close = abs(d2 - d1) < epsilon ได้ True")
-    c.check(lambda: "abs" in called_names(tree), "ใช้ abs()")
+    c.check(lambda: ns["same"] is False, "same ได้ False (เทียบ d1 กับ d2 ตรง ๆ)", "0.1 + 0.1 + 0.1 ไม่เท่ากับ 0.3 พอดี")
+    c.check(lambda: ns["epsilon"] == 10 ** -10, "epsilon = 10 ยกกำลัง -10")
+    c.check(lambda: ns["close"] is True, "close ได้ True (ห่างกันน้อยกว่า epsilon)", "ระยะห่างแบบไม่คิดเครื่องหมาย ทบทวนสไลด์หน้า 29")
+    c.check(lambda: "abs" in called_names(tree), "ใช้ฟังก์ชันค่าสัมบูรณ์ (ไม่คิดเครื่องหมาย)")
     return c
 
 
@@ -371,7 +371,7 @@ def lab10(path):
         safe = (y != 0) and (x / y > 1)
         safe_or = (y == 0) or (x / y == 0)
         run = run_file(path, [x, y])
-        if not must_run(c, run, "ZeroDivisionError? สลับให้เช็ก y ก่อนหาร (short-circuit)"):
+        if not must_run(c, run, "ZeroDivisionError? ทำให้ Python ไม่ต้องหารเลยเมื่อ y เป็น 0 (ทบทวน short-circuit ใน T6)"):
             return c
         c.check(run.lines[-2:] == ["safe: {}".format(safe), "safe_or: {}".format(safe_or)],
                 "ป้อน x={}, y={} → safe: {} / safe_or: {}".format(x, y, safe, safe_or), "ได้จริง: {}".format(run.lines))
@@ -391,7 +391,7 @@ def lab11(path):
     if not must_run(c, run):
         return c
     check_answers(c, run.ns, tree_of(path), {e: bool(eval(e)) for e in LAB11_EXPRS},
-                  "False คือ None, 0 ทุกชนิด และของว่าง ('' [] () {}) · นอกนั้น True")
+                  "ทบทวนสไลด์หน้า 34 (ทฤษฎี T6) แล้วลอง bool(ค่า) ใน Python เฉพาะข้อที่ทายผิด")
     return c
 
 
@@ -439,9 +439,9 @@ def lab13(path):
             and call(ns["square"], 1.5)[0] == 2.25, "square(4)=16, square(-3)=9, square(1.5)=2.25",
             "ต้อง return ไม่ใช่ print")
     c.check(lambda: call(ns["hypotenuse"], 3, 4)[0] == 5.0 and call(ns["hypotenuse"], 5, 12)[0] == 13.0,
-            "hypotenuse(3, 4)=5.0, hypotenuse(5, 12)=13.0", "((a ** 2) + (b ** 2)) ** 0.5")
+            "hypotenuse(3, 4)=5.0, hypotenuse(5, 12)=13.0", "รากที่สองของ a² + b² (ยกกำลัง 0.5 คือรากที่สอง)")
     c.check(lambda: call(ns["average3"], 1, 2, 3)[0] == 2.0 and close(call(ns["average3"], 70, 85, 90)[0], 245 / 3),
-            "average3(1, 2, 3) = 2.0", "ระวังลำดับ: (a + b + c) / 3")
+            "average3(1, 2, 3) = 2.0", "ระวังลำดับการคำนวณ ต้องบวกให้ครบก่อนแล้วค่อยหาร")
 
     def greet_ok():
         res, out = call(ns["greet"], "Andy")
@@ -466,10 +466,10 @@ def lab14(path):
     c.check(lambda: ae(0.1 + 0.1 + 0.1, 0.3) is True and ae(1, 1.001) is False, "almost_equal(0.1*3, 0.3)=True, (1, 1.001)=False")
     c.check(lambda: ae(1, 1.001, epsilon=0.01) is True, "almost_equal(1, 1.001, epsilon=0.01) = True")
     c.check(lambda: inspect.signature(ns["almost_equal"]).parameters["epsilon"].default == 10 ** -10,
-            "epsilon มีค่าเริ่มต้น 10 ** -10", "def almost_equal(d1, d2, epsilon=10 ** -10):")
+            "epsilon มีค่าเริ่มต้น 10 ** -10", "ค่าเริ่มต้นเขียนในวงเล็บของ def แบบ ชื่อ=ค่า")
     c.check(lambda: ae(ns["f_to_c"](ns["c_to_f"](37.5)), 37.5), "แปลงไปแล้วกลับมาได้ค่าเดิม (37.5)")
     c.check(lambda: ns["describe"](37) == "37.0C = 98.6F" and ns["describe"](-40) == "-40.0C = -40.0F",
-            "describe(37) = \"37.0C = 98.6F\"", "ใช้ \"{:.1f}C = {:.1f}F\".format(...)")
+            "describe(37) = \"37.0C = 98.6F\"", "ทศนิยม 1 ตำแหน่งทั้งสองค่า และต้องเรียก c_to_f")
     return c
 
 
@@ -508,7 +508,7 @@ def lab15(path):
     c.check(lambda: [p.default for p in inspect.signature(ns["total_price"]).parameters.values()]
             == [inspect.Parameter.empty, 1, 7, 0], "ลำดับพารามิเตอร์ (price, qty=1, vat=7, discount=0)")
     check_answers(c, ns, tree_of(path), {k: parrot_expected(k) for k in PARROT_CALLS},
-                  "error เกิดเมื่อ: ขาดตัวที่จำเป็น · positional ตามหลัง keyword · ส่งค่าซ้ำ · ชื่อที่ไม่มี",
+                  "ทบทวนกฎการส่งอาร์กิวเมนต์ใน T9 แล้วไล่ทีละการเรียกว่าแต่ละค่าไปผูกกับพารามิเตอร์ไหน",
                   compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
     return c
 
@@ -540,11 +540,11 @@ def lab16(path):
     ns = run.ns
     norm = lambda s: "\n".join(ln.rstrip() for ln in s.replace("\r\n", "\n").strip().split("\n"))  # noqa: E731
     check_answers(c, ns, tree_of(path), {k: snippet_output(v) for k, v in LAB16_SNIPPETS.items()},
-                  "ตัวแปรในฟังก์ชันเป็น local · ค่า default ถูกคำนวณตอน def · ผลที่ไม่ได้เก็บใส่ตัวแปรจะหายไป",
+                  "ไล่โค้ดทีละบรรทัดในกระดาษ จดค่าของทุกตัวแปรไว้ข้าง ๆ (ทบทวน T9)",
                   compare=lambda got, exp: isinstance(got, str) and norm(got) == exp)
     c.check(lambda: ns["apply_bonus"](70) == 90 and ns["apply_bonus"](70, bonus=5) == 75,
             "apply_bonus(70)=90, apply_bonus(70, bonus=5)=75", "ฟังก์ชันต้อง return ค่าใหม่")
-    c.check(lambda: ns["final_score"] == 90, "final_score = 90", "final_score = apply_bonus(score)")
+    c.check(lambda: ns["final_score"] == 90, "final_score = 90", "เรียก apply_bonus แล้วเก็บค่าที่มันคืนกลับมา")
     return c
 
 
@@ -577,14 +577,14 @@ def lab18(path):
     if not must_run(c, run, "บั๊กแรกคือ SyntaxError อ่านเลขบรรทัดจาก error แล้วแก้"):
         return c
     ns = run.ns
-    c.check(lambda: close(ns["circle_area"](2), 3.14159 * 4), "บั๊ก 1 · circle_area(2) ≈ 12.566", "ฟังก์ชันลืม return")
-    c.check(lambda: ns["to_int_sum"]("5", "2") == 7, "บั๊ก 2 · to_int_sum(\"5\", \"2\") = 7", "str + str คือการต่อข้อความ")
-    c.check(lambda: ns["average"](4, 6) == 5.0, "บั๊ก 3 · average(4, 6) = 5.0", "ลำดับการคำนวณ / ก่อน +")
+    c.check(lambda: close(ns["circle_area"](2), 3.14159 * 4), "บั๊ก 1 · circle_area(2) ≈ 12.566", "ฟังก์ชันนี้คืนค่าอะไรออกมา? ลอง print(circle_area(2))")
+    c.check(lambda: ns["to_int_sum"]("5", "2") == 7, "บั๊ก 2 · to_int_sum(\"5\", \"2\") = 7", "a_text เป็นชนิดอะไร? แล้ว + ของชนิดนั้นทำอะไร")
+    c.check(lambda: ns["average"](4, 6) == 5.0, "บั๊ก 3 · average(4, 6) = 5.0", "ลองคิด 4 + 6 / 2 ด้วยมือตามลำดับการคำนวณ")
     c.check(lambda: [ns["is_teen"](a) for a in (12, 13, 19, 20)] == [False, True, True, False],
-            "บั๊ก 4 · is_teen: 13 และ 19 เป็นวัยรุ่น, 12 และ 20 ไม่ใช่", "ขอบเขต > กับ >=")
+            "บั๊ก 4 · is_teen: 13 และ 19 เป็นวัยรุ่น, 12 และ 20 ไม่ใช่", "ลองแทน 13 และ 19 ลงในเงื่อนไข")
     c.check(lambda: ns["full_name"]("Jon", "Snow") == "Jon Snow", "บั๊ก 5 · full_name(\"Jon\", \"Snow\") = \"Jon Snow\"")
     c.check(lambda: ns["is_same"](0.1 * 3, 0.3) is True and ns["is_same"](1, 1.1) is False,
-            "บั๊ก 6 · is_same(0.1 * 3, 0.3) = True", "ห้ามใช้ == กับ float ใช้ abs(x - y) < 1e-9")
+            "บั๊ก 6 · is_same(0.1 * 3, 0.3) = True", "0.1 * 3 กับ 0.3 เท่ากันพอดีไหม? ทบทวน LAB 08")
     return c
 
 
@@ -599,7 +599,7 @@ def lab19(path):
     c.check(lambda: ns["is_normal"](22.9) is True and ns["is_normal"](23) is False and ns["is_normal"](18.5) is True,
             "is_normal: 18.5 ≤ bmi < 23", "18.5 <= b < 23")
     c.check(lambda: [ns["days_in_february"](y) for y in (2024, 2023, 1900, 2000)] == [29, 28, 28, 29],
-            "days_in_february(2024)=29, 2023=28, 1900=28, 2000=29", "True มีค่าเท่ากับ 1 · 28 + is_leap(year)")
+            "days_in_february(2024)=29, 2023=28, 1900=28, 2000=29", "True มีค่าเท่ากับ 1 · เอาผลของ is_leap ไปคำนวณ")
     c.check(lambda: ns["report"]("Andy", 70, 175) == "Andy: BMI 22.9 normal=True"
             and ns["report"]("Bo", 90, 170) == "Bo: BMI 31.1 normal=False", "report(\"Andy\", 70, 175)")
     c.check(lambda: not has_node(tree, ast.If) and not has_node(tree, ast.IfExp), "ไม่ใช้ if เลยทั้งไฟล์")
@@ -689,17 +689,17 @@ def lab21(path):
     expected.update({k: snippet_output(src) for k, src in LAB21_SNIPPETS.items()})
     norm = lambda v: v.strip().lower() if isinstance(v, str) else v  # noqa: E731
     check_answers(c, ns, tree, expected,
-                  "ส่วน A: ลองนึกว่าเอาไปไว้หลัง y = ได้ไหม · ส่วน B: บรรทัดที่คำนวณแล้วไม่ได้เก็บ ผลหายไป และ print คืน None",
+                  "ส่วน A: ลองนึกว่าเอาไปไว้หลัง y = ได้ไหม · ส่วน B: ไล่ทีละบรรทัดว่าค่าไหนถูกเก็บ และ print คืนค่าอะไร",
                   compare=lambda got, exp: isinstance(got, str) and
                   (norm(got) == exp if exp in ("statement", "expression") else got.strip() == exp))
     c.check(lambda: abs(ns["final_price"] - 120.0) < 1e-9, "ส่วน C: final_price = 120.0",
-            "ผลของ price * 0.9 ต้องเก็บกลับเข้า price ก่อน แล้วค่อยบวก 30")
+            "ผลของแต่ละบรรทัดหายไป ต้องเก็บไว้ก่อนคำนวณขั้นถัดไป")
     c.check(lambda: sum(isinstance(n, (ast.Assign, ast.AugAssign)) and any(
                 isinstance(t, ast.Name) and t.id == "price"
                 for t in (n.targets if isinstance(n, ast.Assign) else [n.target]))
                 for n in tree.body) >= 3,
             "ส่วน C: price ถูกเปลี่ยนค่าทีละขั้น (ลดราคา แล้วบวกค่าส่ง)",
-            "เขียน price = price * 0.9 หรือ price *= 0.9 ห้ามพิมพ์ 120.0 ตรง ๆ")
+            "เก็บผลกลับเข้าตัวแปรเดิมทีละขั้น ห้ามพิมพ์ 120.0 ตรง ๆ")
     c.check(lambda: abs(ns["add_vat"](100) - 107.0) < 1e-9 and abs(ns["add_vat"](200) - 214.0) < 1e-9,
             "ส่วน C: add_vat(100) ≈ 107.0 และ add_vat(200) ≈ 214.0", "ฟังก์ชันต้อง return ค่าที่คำนวณ")
     left = discarded_exprs(tree)

@@ -32,8 +32,8 @@ print("y =", y)
                                        count = inc(count)
                                        print(count)
 
-ส่วน B · apply_bonus ข้างล่าง "บวกคะแนนแล้ว" แต่คะแนนไม่เปลี่ยน ทำไม?
-         แก้ให้ return ค่าใหม่ แล้วเก็บผลใน final_score (ต้องได้ 90)
+ส่วน B · apply_bonus ข้างล่าง "บวกคะแนนแล้ว" แต่คะแนนไม่เปลี่ยน ทำไม? (ตอบในกระดาษ)
+         แก้ให้ final_score ได้ 90 โดยยังใช้ apply_bonus
 
 ตรวจ:  python check.py 16
 """
@@ -49,10 +49,10 @@ ANSWERS = {
 
 
 def apply_bonus(score, bonus=20):
-    score = score + bonus          # 😵 เปลี่ยนแค่ตัวแปร local
+    score = score + bonus          # 😵 บวกแล้ว...
 
 
 score = 70
 apply_bonus(score)
-final_score = score                # 😵 ยังเป็น 70
+final_score = score                # 😵 ทำไมยังเป็น 70?
 print("final_score =", final_score)
