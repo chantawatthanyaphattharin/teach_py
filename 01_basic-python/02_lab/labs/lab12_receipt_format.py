@@ -14,6 +14,11 @@
     Thank-you-for-coming                print 4 คำ ใช้ sep="-"
     Paid in full                        print 2 ครั้ง ครั้งแรกใช้ end=" "
 
+ส่วน B · เปอร์เซ็นต์ (PDF หน้า 55) ไม่ต้อง print เก็บใส่ตัวแปรอย่างเดียว
+    สอบได้ points = 19 จาก total = 22 คะแนน
+    score_text ต้องได้  'Correct answers: 86.36%'
+    ใช้ format แบบเปอร์เซ็นต์ คำนวณจาก points / total (ห้ามพิมพ์ 86.36 เอง)
+
 ตรวจ:  python check.py 12
 """
 item = input("Item: ")
@@ -22,3 +27,8 @@ qty = int(input("Qty: "))
 
 print("{:*^30}".format(" RECEIPT "))
 # TODO: บรรทัดที่เหลือ
+
+# ส่วน B
+points = 19
+total = 22
+score_text = None    # TODO

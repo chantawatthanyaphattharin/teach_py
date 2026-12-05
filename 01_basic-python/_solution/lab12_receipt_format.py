@@ -13,3 +13,8 @@ print("=" * 30)
 print("Thank", "you", "for", "coming", sep="-")
 print("Paid", end=" ")
 print("in full")
+
+# ส่วน B · เปอร์เซ็นต์: {:.2%} คูณ 100 และเติม % ให้เอง
+points = 19
+total = 22
+score_text = "Correct answers: {:.2%}".format(points / total)

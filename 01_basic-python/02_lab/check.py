@@ -402,6 +402,13 @@ def lab12(path):
     tree = tree_of(path)
     c.check(lambda: {"sep", "end"} <= keyword_names(tree), "ใช้ print(..., sep=...) และ print(..., end=...)")
     c.check(lambda: "format" in called_names(tree), "ใช้ .format()")
+    c.check(lambda: run.ns.get("score_text") == "Correct answers: 86.36%",
+            "ส่วน B: score_text = 'Correct answers: 86.36%'",
+            "ใช้ {:.2%} กับ points / total · % คูณ 100 และเติมเครื่องหมาย % ให้เอง")
+    c.check(lambda: any(isinstance(n, ast.Constant) and isinstance(n.value, str) and "%}" in n.value
+                        for n in ast.walk(tree)) and "86.36" not in path.read_text(encoding="utf-8").split('"""')[-1],
+            "ส่วน B: ใช้รูปแบบเปอร์เซ็นต์ใน format (ไม่พิมพ์ 86.36 เอง)",
+            "แม่แบบต้องมีรูปแบบ % อยู่ใน {} เช่น {:.1%}")
     return c
 
 
