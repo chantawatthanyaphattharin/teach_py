@@ -46,8 +46,8 @@ python check.py 1
 
 ```text
 🟢 LAB 01 · ตั้งชื่อตัวแปรให้ถูกกฎ  (02_lab\labs\lab01_variable_names.py)
-  ❌ โปรแกรมรันไม่จบ → SyntaxError บรรทัด 11: 123MyID = 650510123          # → my_id
-      💡 ชื่อตัวแปรห้ามขึ้นต้นด้วยตัวเลข ห้ามมี @ หรือช่องว่าง และห้ามใช้ keyword เช่น class
+  ❌ โปรแกรมรันไม่จบ → SyntaxError บรรทัด 32: 123MyID = 650510123
+      💡 Python ชี้บรรทัดที่ชื่อผิดกฎให้แล้ว ทบทวนกฎตั้งชื่อในทฤษฎี T2 แล้วตั้งชื่อใหม่ทีละบรรทัด
   ผล: 0/1 ข้อย่อย → ยังไม่ผ่าน
 ```
 
@@ -105,7 +105,9 @@ python check.py 1
 
 🧑 **คิดก่อน** ชื่อไหนผิด เพราะอะไร: `123MyID` `_ThinkBig` `mylife@CMU` `Pin number` `Dorm_number` `class`
 
-✍️ **ลงมือ** เปิด `labs/lab01_variable_names.py` เปลี่ยนชื่อที่ผิด 4 ตัวตามคอมเมนต์ แล้วเพิ่ม `dorm_number = 8`
+✍️ **ลงมือ** เปิด `labs/lab01_variable_names.py`
+- ส่วน A: ตอบใน `ANSWERS` ว่าแต่ละชื่อผิดเพราะอะไร (`"digit"` `"symbol"` `"space"` `"keyword"` หรือ `"ok"`)
+- ส่วน B: **ตั้งชื่อใหม่เอง** ให้ตัวที่ผิดกฎ (snake_case ตัวเล็ก ยาว 3 ตัวขึ้นไป ค่าเดิม) เพิ่ม `dorm_number = 8` แล้ว print ทุกตัว
 
 ▶️ **ตรวจ** `python check.py 1`
 
@@ -134,14 +136,17 @@ python check.py 1
 | `Dorm_number` | ✅ | ถูกกฎ |
 | `class` | ❌ | เป็น keyword ของ Python |
 
-**✍️ โค้ดเฉลย**
+`ANSWERS`: `"123MyID": "digit"` · `"mylife@CMU": "symbol"` · `"Pin number": "space"` · `"class": "keyword"` · `"_ThinkBig": "ok"` · `"Dorm_number": "ok"`
+
+**✍️ โค้ดเฉลย** (ชื่อใหม่ไม่ต้องตรงกับนี้ ขอแค่ถูกกฎ สื่อความหมาย และเป็น snake_case)
 
 ```python
-my_id = 650510123        # เดิม 123MyID
-mylife_cmu = "fun"       # เดิม mylife@CMU
-pin_number = 4321        # เดิม Pin number
-class_code = "204217"    # เดิม class
+my_id = 650510123        # เดิม 123MyID   (หรือ student_id)
+mylife_cmu = "fun"       # เดิม mylife@CMU (หรือ life_at_cmu)
+pin_number = 4321        # เดิม Pin number (หรือ pin_code)
+class_code = "204217"    # เดิม class      (หรือ course_code)
 dorm_number = 8          # คนละตัวกับ Dorm_number
+print(my_id, mylife_cmu, pin_number, class_code, _ThinkBig, Dorm_number, dorm_number)
 ```
 
 **💡 ทำไม** Python แยกตัวเล็ก-ใหญ่ (case sensitive) `Dorm_number` กับ `dorm_number` จึงเป็นตัวแปร 2 ตัว · ชื่อที่ผิดกฎทำให้เกิด SyntaxError ทั้งไฟล์ไม่ได้รันเลย
@@ -156,7 +161,7 @@ dorm_number = 8          # คนละตัวกับ Dorm_number
 
 🧑 **คิดก่อน** ถ้าเปลี่ยน `b` เป็น `diameter` ทั้งที่สูตรใช้ `b * b` ผลเปลี่ยนไหม? แล้วคนอ่านจะคิดว่าอะไร?
 
-✍️ **ลงมือ** `labs/lab02_circle_area.py` เปลี่ยน `a b c` เป็น `pi radius area` เพิ่ม `circumference` และ `area_rounded`
+✍️ **ลงมือ** `labs/lab02_circle_area.py` ตั้งชื่อ `a b c` ใหม่เป็น `area` `pi` `radius` (จับคู่เองจากสูตร) เพิ่ม `circumference` และ `area_rounded`
 
 ▶️ **ตรวจ** `python check.py 2`
 
@@ -577,7 +582,7 @@ safe_or = (y == 0) or (x / y == 0)    # y = 0 → หยุดที่ True ไ
 
 🎯 `sep` `end` · `format` ชิดซ้าย/ขวา/กลาง ทศนิยม เปอร์เซ็นต์ · 📄 PDF หน้า 48–55 · 📖 T8
 
-🧑 **คิดก่อน** `"{:<14}{:>5}{:>11}"` กว้างรวมกี่ตัวอักษร? และ `"{:.2%}".format(19 / 22)` ได้อะไร?
+🧑 **คิดก่อน** ถ้าหัวตารางมี 3 คอลัมน์กว้าง 14, 5 และ 11 ตัวอักษร รวมกว้างกี่ตัว? และ `"{:.2%}".format(19 / 22)` ได้อะไร?
 
 ✍️ **ลงมือ** `labs/lab12_receipt_format.py` ป้อน `Latte, 65, 2` ต้องได้ตรงทุกช่องว่าง
 

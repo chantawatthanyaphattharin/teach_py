@@ -13,8 +13,9 @@
   split_time(seconds)  → (h, m, s)                       split_time(3725)  → (1, 2, 5)
   total_seconds(h, m, s) → วินาทีรวม                      total_seconds(1, 2, 5) → 3725
   swap(a, b)           → (b, a)
-  hyp_from_pair(pair)  → เรียก hypotenuse(*pair)          hyp_from_pair((3, 4)) → 5.0
-  area_from_dict(d)    → เรียก area_rect(**d)             area_from_dict({"width": 3, "height": 4}) → 12
+  hyp_from_pair(pair)  → แกะ pair ส่งให้ hypotenuse       hyp_from_pair((3, 4)) → 5.0
+  area_from_dict(d)    → แกะ d ส่งให้ area_rect           area_from_dict({"width": 3, "height": 4}) → 12
+  (สองตัวนี้ห้ามเขียน pair[0] หรือ d["width"] ให้ใช้การแกะด้วย * หรือ **)
 แล้วสร้าง h, m, s จาก split_time(3725) ในบรรทัดเดียว
 
 ตรวจ:  python check.py 17
@@ -46,11 +47,11 @@ def swap(a, b):
 
 
 def hyp_from_pair(pair):
-    pass  # TODO: ใช้ hypotenuse(*pair)
+    pass  # TODO: แกะ tuple
 
 
 def area_from_dict(d):
-    pass  # TODO: ใช้ area_rect(**d)
+    pass  # TODO: แกะ dict
 
 
 h = m = s = None   # TODO: แกะค่าจาก split_time(3725)

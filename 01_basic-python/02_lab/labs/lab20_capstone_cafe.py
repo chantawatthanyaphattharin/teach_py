@@ -15,7 +15,7 @@
   line_total(price, qty=1)              price * qty
   apply_discount(amount, member_rate=0) หักส่วนลด member_rate %
   add_vat(amount, vat=7)                บวก VAT vat %
-  format_line(label, amount)            "{:<18}{:>12.2f}" → 1 บรรทัด กว้าง 30
+  format_line(label, amount)            1 บรรทัดกว้าง 30: label ชิดซ้ายกว้าง 18 · amount ชิดขวากว้าง 12 ทศนิยม 2
   make_receipt(item, price, qty=1, member_rate=0, vat=7)
                                         คืนใบเสร็จทั้งใบเป็นข้อความเดียว (คั่นบรรทัดด้วย "\n")
                                         ต้องเรียกใช้ 4 ฟังก์ชันข้างบน

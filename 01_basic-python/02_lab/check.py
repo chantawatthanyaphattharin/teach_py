@@ -14,7 +14,9 @@ import builtins
 import contextlib
 import inspect
 import io
+import keyword
 import math
+import re
 import runpy
 import sys
 from pathlib import Path
@@ -196,20 +198,35 @@ def check_answers(c, ns, tree, expected, hint, compare=None):
 # --------------------------------------------------------------------------
 # LAB 01–07 · 🟢 ง่าย
 # --------------------------------------------------------------------------
+LAB01_REASONS = {"123MyID": "digit", "mylife@CMU": "symbol", "Pin number": "space",
+                 "class": "keyword", "_ThinkBig": "ok", "Dorm_number": "ok"}
+LAB01_VALUES = [(650510123, "123MyID"), ("fun", "mylife@CMU"), (4321, "Pin number"), ("204217", "class")]
+
+
 def lab01(path):
     c = Checker()
     run = run_file(path)
-    if not must_run(c, run, "ชื่อตัวแปรห้ามขึ้นต้นด้วยตัวเลข ห้ามมี @ หรือช่องว่าง และห้ามใช้ keyword เช่น class"):
+    if not must_run(c, run, "Python ชี้บรรทัดที่ชื่อผิดกฎให้แล้ว ทบทวนกฎตั้งชื่อในทฤษฎี T2 แล้วตั้งชื่อใหม่ทีละบรรทัด"):
         return c
     ns = run.ns
-    c.check(lambda: ns["my_id"] == 650510123, "my_id = 650510123", "เปลี่ยนชื่อ 123MyID เป็น my_id ค่าเดิม")
-    c.check(lambda: ns["mylife_cmu"] == "fun", "mylife_cmu = \"fun\"", "เปลี่ยน mylife@CMU เป็น mylife_cmu")
-    c.check(lambda: ns["pin_number"] == 4321, "pin_number = 4321", "ชื่อตัวแปรห้ามมีช่องว่าง ใช้ _ แทน")
-    c.check(lambda: ns["class_code"] == "204217", "class_code = \"204217\"", "class เป็น keyword ใช้เป็นชื่อตัวแปรไม่ได้")
+    check_answers(c, ns, tree_of(path), LAB01_REASONS,
+                  "ดูตัวอักษรแรก · มีเครื่องหมายแปลก ๆ ไหม · มีช่องว่างไหม · เป็นคำที่ Python ใช้เองไหม",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
+    user_vars = {k: v for k, v in ns.items() if not k.startswith("__") and k != "ANSWERS"}
+    for value, old in LAB01_VALUES:
+        names = [k for k, v in user_vars.items() if v == value and type(v) is type(value)]
+        good = [k for k in names if re.fullmatch(r"[a-z][a-z0-9_]{2,}", k) and not keyword.iskeyword(k)]
+        c.check(bool(good), "ตั้งชื่อใหม่ให้ {} (เก็บ {!r}) เป็น snake_case{}".format(
+                    old, value, " → " + good[0] if good else ""),
+                "ชื่อใหม่ต้องเป็นตัวเล็ก คั่นคำด้วย _ ยาว 3 ตัวขึ้นไป และค่าต้องเท่าเดิม" if not names
+                else "เจอชื่อ {} แต่ยังไม่ใช่ snake_case ตัวเล็กยาว 3 ตัวขึ้นไป".format(", ".join(names)))
     c.check(lambda: ns["_ThinkBig"] is True and ns["Dorm_number"] == 7, "_ThinkBig และ Dorm_number ยังอยู่ครบ (ห้ามลบ)")
     c.check(lambda: ns["dorm_number"] == 8 and ns["Dorm_number"] == 7,
             "dorm_number = 8 แยกจาก Dorm_number = 7 (case sensitive)",
             "สร้างตัวแปร dorm_number (d ตัวเล็ก) = 8 เพิ่มอีกตัว")
+    shown = run.out.split()
+    c.check(all(str(v) in shown for v in (650510123, "fun", 4321, "204217", True, 7, 8)),
+            "print ค่าของตัวแปรทั้ง 7 ตัวออกมา", "ใส่ชื่อตัวแปรทั้งหมดใน print(...) คั่นด้วย ,")
     return c
 
 
@@ -221,8 +238,8 @@ def lab02(path):
     ns, tree = run.ns, tree_of(path)
     c.check(lambda: not any(n in ns for n in ("a", "b", "c")), "ไม่มีตัวแปรชื่อ a, b, c แล้ว", "เปลี่ยนชื่อให้สื่อความหมาย")
     c.check(lambda: ns["pi"] == 3.14159 and ns["radius"] == 11.2, "pi = 3.14159 และ radius = 11.2")
-    c.check(lambda: close(ns["area"], 3.14159 * 11.2 * 11.2), "area = pi * radius * radius")
-    c.check(lambda: close(ns["circumference"], 2 * 3.14159 * 11.2), "circumference = 2 * pi * radius")
+    c.check(lambda: close(ns["area"], 3.14159 * 11.2 * 11.2), "area ≈ 394.0812 (พื้นที่วงกลม)", "พื้นที่วงกลม = π × รัศมี²")
+    c.check(lambda: close(ns["circumference"], 2 * 3.14159 * 11.2), "circumference ≈ 70.3716 (เส้นรอบวง)", "เส้นรอบวง = 2 × π × รัศมี")
     c.check(lambda: ns["area_rounded"] == 394.08, "area_rounded = 394.08", "ใช้ round(area, 2)")
 
     def area_uses_names():
@@ -547,7 +564,7 @@ def lab17(path):
     c.check(lambda: (ns["h"], ns["m"], ns["s"]) == (1, 2, 5), "h, m, s = split_time(3725) ได้ 1, 2, 5",
             "unpack ค่าที่ return ออกมาใส่ 3 ตัวแปรในบรรทัดเดียว")
     c.check(lambda: ns["hyp_from_pair"]((3, 4)) == 5.0, "hyp_from_pair((3, 4)) = 5.0")
-    c.check(lambda: has_node(find_func(tree, "hyp_from_pair"), ast.Starred), "hyp_from_pair ใช้ hypotenuse(*pair)")
+    c.check(lambda: has_node(find_func(tree, "hyp_from_pair"), ast.Starred), "hyp_from_pair แกะ pair ด้วย * ส่งให้ hypotenuse", "ห้ามเขียน pair[0], pair[1] ให้ใช้เครื่องหมาย * แกะ tuple")
     c.check(lambda: ns["area_from_dict"]({"width": 3, "height": 4}) == 12, "area_from_dict({'width': 3, 'height': 4}) = 12")
     c.check(lambda: any(isinstance(n, ast.Call) and any(k.arg is None for k in n.keywords)
                         for n in ast.walk(find_func(tree, "area_from_dict"))), "area_from_dict ใช้ area_rect(**d)")

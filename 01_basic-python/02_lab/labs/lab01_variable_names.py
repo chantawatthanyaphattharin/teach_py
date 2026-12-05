@@ -1,21 +1,41 @@
 """
 🟢 LAB 01 · ตั้งชื่อตัวแปรให้ถูกกฎ                         (PDF หน้า 7–10)
 
-โค้ดข้างล่างรันไม่ได้ เพราะชื่อตัวแปรผิดกฎ 4 จุด
-งานของคุณ
-  1. เปลี่ยนชื่อตัวแปรที่ผิด เป็นชื่อในคอมเมนต์ (ค่าเดิม ห้ามเปลี่ยน)
+โค้ดข้างล่างรันไม่ได้ เพราะมีชื่อตัวแปรที่ผิดกฎปนอยู่
+
+ส่วน A · 🧑 ชื่อแต่ละชื่อถูกกฎไหม ถ้าผิด ผิดเพราะอะไร ตอบด้วยรหัส
+    "ok"       ถูกกฎ
+    "digit"    ขึ้นต้นด้วยตัวเลข
+    "symbol"   มีเครื่องหมายที่ห้ามใช้ (ใช้ได้แค่ ตัวอักษร ตัวเลข และ _)
+    "space"    มีช่องว่าง
+    "keyword"  เป็นคำสงวน (keyword) ของ Python
+
+ส่วน B · แก้โค้ดให้รันได้
+  1. ตั้งชื่อใหม่ "เอง" ให้ตัวแปรที่ชื่อผิดกฎ
+       - ต้องถูกกฎ และสื่อความหมาย
+       - ใช้ตัวเล็กคั่นคำด้วย _ (snake_case) ยาว 3 ตัวอักษรขึ้นไป
+       - ค่าเดิมห้ามเปลี่ยน · ตัวที่ถูกกฎอยู่แล้วห้ามแก้
   2. เพิ่มตัวแปร dorm_number (d ตัวเล็ก) = 8 แล้วสังเกตว่า Dorm_number ยังเป็น 7
+  3. print ค่าของตัวแปรทั้ง 7 ตัวออกมาในบรรทัดเดียว
 
 ตรวจ:  python check.py 1
 """
-123MyID = 650510123          # → my_id
-mylife@CMU = "fun"           # → mylife_cmu
-Pin number = 4321            # → pin_number
-class = "204217"             # → class_code
-_ThinkBig = True             # ✅ ถูกแล้ว ไม่ต้องแก้
-Dorm_number = 7              # ✅ ถูกแล้ว ไม่ต้องแก้
+ANSWERS = {
+    "123MyID": None,
+    "mylife@CMU": None,
+    "Pin number": None,
+    "class": None,
+    "_ThinkBig": None,
+    "Dorm_number": None,
+}
 
-# TODO: สร้าง dorm_number = 8 ตรงนี้
+123MyID = 650510123
+mylife@CMU = "fun"
+Pin number = 4321
+class = "204217"
+_ThinkBig = True
+Dorm_number = 7
 
+# TODO: สร้าง dorm_number = 8
 
-print(my_id, mylife_cmu, pin_number, class_code, _ThinkBig, Dorm_number)
+# TODO: print ค่าของตัวแปรทั้งหมด
