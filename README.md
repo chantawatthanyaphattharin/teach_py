@@ -39,7 +39,7 @@
 
 | บท | จาก PDF | สถานะ | เข้าเรียน |
 |---|---|---|---|
-| **01 Basic Python** | LEC02 | ✅ ทฤษฎี T1–T9 + แบบทดสอบ 13 ข้อ + **20 LAB ตรวจอัตโนมัติ** | [01_basic-python/](01_basic-python/README.md) |
+| **01 Basic Python** | LEC02 | ✅ ทฤษฎี T1–T9 + แบบทดสอบ 13 ข้อ + **20 LAB ตรวจอัตโนมัติ** + รีวิวโค้ด `review.py` | [01_basic-python/](01_basic-python/README.md) |
 | 02 Conditionals | LEC03 | ⏳ ยังไม่ทำ | |
 | 03 Iterations + Prime | LEC04 + New_Iteration | ⏳ ยังไม่ทำ (รวม 2 ไฟล์เป็นบทเดียว) | |
 | 04 Strings & Lists | LEC05 | ⏳ ยังไม่ทำ | |
@@ -66,7 +66,8 @@ teach_py/
    ├─ 01_theory/README.md    # ทฤษฎีที่เรียบเรียงใหม่ T1–T9 + ทบทวน 13 ข้อ
    ├─ 02_lab/README.md       # 20 LAB
    ├─ 02_lab/labs/           # ไฟล์โจทย์ที่นักศึกษาแก้
-   ├─ 02_lab/check.py        # ตัวตรวจอัตโนมัติ
+   ├─ 02_lab/check.py        # ตัวตรวจอัตโนมัติ (ผ่าน/ไม่ผ่าน)
+   ├─ 02_lab/review.py       # รีวิวละเอียด: อธิบายโค้ดทีละบรรทัด + แนวทางแก้
    ├─ _solution/             # เฉลย 20 LAB (ดูหลังทำเสร็จ)
    └─ img/                   # ภาพประกอบบท
 ```

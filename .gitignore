@@ -11,3 +11,9 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# รายงานจาก review.py --md (สร้างใหม่ได้ทุกครั้ง)
+reports/
+
+# รายการคลิป YouTube ใช้ในเครื่องเท่านั้น ไม่ขึ้น repo
+VIDEOS.md
