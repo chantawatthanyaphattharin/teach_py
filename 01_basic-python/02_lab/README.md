@@ -158,6 +158,53 @@ print(my_id, mylife_cmu, pin_number, class_code, _ThinkBig, Dorm_number, dorm_nu
 
 </details>
 
+### ➕ LAB 01 ชุดฝึกเพิ่มเติม (ทำเมื่อยังไม่คล่อง หรือให้เป็นการบ้าน)
+
+รูปแบบเดียวกับ LAB 01 (ส่วน A ตอบรหัสใน `ANSWERS` · ส่วน B ตั้งชื่อใหม่เอง + ตัวแปรคู่ตัวเล็ก-ใหญ่ + print ทั้ง 7 ตัว) แต่ชื่อชุดใหม่ ไฟล์อยู่ในโฟลเดอร์ `labs/lab01_เพิ่มเติม/`
+
+| ชุด | ไฟล์ | ชื่อที่ต้องตัดสิน | ตรวจ |
+|---|---|---|---|
+| 01b ประวัตินักศึกษา | `lab01b_student_profile.py` | `first-name` `2nd_year_gpa` `student age` `pass` `nickname2` `Major` | `python check.py 1b` |
+| 01c ร้านกาแฟ | `lab01c_cafe_order.py` | `price$` `1st_order` `cup size` `from` `cafeName` `Menu_count` | `python check.py 1c` |
+
+ตรวจทั้งสองชุดพร้อมกัน `python check.py 1b 1c` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 01b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+`ANSWERS`: `"first-name": "symbol"` · `"2nd_year_gpa": "digit"` · `"student age": "space"` · `"pass": "keyword"` · `"nickname2": "ok"` · `"Major": "ok"`
+
+```python
+first_name = "Somchai"       # เดิม first-name   (- ไม่ใช่ _ Python อ่านเป็น first ลบ name)
+second_year_gpa = 3.25       # เดิม 2nd_year_gpa
+student_age = 19             # เดิม student age
+pass_score = 50              # เดิม pass (keyword)
+major = "ISNE"               # คนละตัวกับ Major
+print(first_name, second_year_gpa, student_age, pass_score, nickname2, Major, major)
+```
+
+**💡 ทำไม** `nickname2` ถูกเพราะตัวเลขอยู่ได้ ขอแค่ไม่ขึ้นต้น · `Major` ถูกกฎแต่ไม่ใช่ snake_case
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 01c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+`ANSWERS`: `"price$": "symbol"` · `"1st_order": "digit"` · `"cup size": "space"` · `"from": "keyword"` · `"cafeName": "ok"` · `"Menu_count": "ok"`
+
+```python
+price = 45                   # เดิม price$
+first_order = "latte"        # เดิม 1st_order
+cup_size = "L"               # เดิม cup size
+from_city = "CNX"            # เดิม from (keyword ใช้ใน from ... import ...)
+menu_count = 15              # คนละตัวกับ Menu_count
+print(price, first_order, cup_size, from_city, cafeName, Menu_count, menu_count)
+```
+
+**💡 ทำไม** `cafeName` (camelCase) ถูกกฎ แต่ Python นิยม snake_case · Python อาจฟ้อง error บรรทัดหลังก่อนบรรทัดแรก เพราะตัวเลขนำหน้าถูกจับได้ตั้งแต่ตอนอ่านโค้ด แก้ตามที่ฟ้องทีละจุด
+
+</details>
+
 ---
 
 ## LAB 02 · พื้นที่วงกลม ตั้งชื่อให้สื่อความหมาย 🟢
@@ -1292,6 +1339,7 @@ print(make_receipt(item, price, qty, member_rate))
 │  ├─ review.py            # รีวิวละเอียด: อธิบายโค้ดทีละบรรทัด + แนวทางแก้
 │  ├─ reports/             # (สร้างเมื่อใช้ --md) รายงานรีวิว ไม่ขึ้น git
 │  └─ labs/lab01…lab21     # ไฟล์โจทย์ 21 ไฟล์
-├─ _solution/              # เฉลย 21 ไฟล์ (ดูหลังทำเสร็จ)
+│     └─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
+├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

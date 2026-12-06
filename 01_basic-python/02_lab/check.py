@@ -5,6 +5,7 @@
     python check.py 1            ตรวจ LAB 1
     python check.py 1 2 3        ตรวจหลาย LAB
     python check.py all          ตรวจทั้ง 21 LAB + สรุปคะแนน
+    python check.py 1b 1c        ตรวจชุดฝึกเพิ่มเติมของ LAB 01 (labs/lab01_เพิ่มเติม/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -198,36 +199,56 @@ def check_answers(c, ns, tree, expected, hint, compare=None):
 # --------------------------------------------------------------------------
 # LAB 01–07 · 🟢 ง่าย
 # --------------------------------------------------------------------------
-LAB01_REASONS = {"123MyID": "digit", "mylife@CMU": "symbol", "Pin number": "space",
-                 "class": "keyword", "_ThinkBig": "ok", "Dorm_number": "ok"}
-LAB01_VALUES = [(650510123, "123MyID"), ("fun", "mylife@CMU"), (4321, "Pin number"), ("204217", "class")]
+LAB01_SPECS = {
+    # ชุดหลัก: ชื่อที่ต้องตอบ, ค่าของตัวที่ผิดกฎ (ค่า, ชื่อเดิม), ตัวที่ถูกอยู่แล้ว, คู่ตัวเล็ก-ใหญ่
+    "1": dict(reasons={"123MyID": "digit", "mylife@CMU": "symbol", "Pin number": "space",
+                       "class": "keyword", "_ThinkBig": "ok", "Dorm_number": "ok"},
+              values=[(650510123, "123MyID"), ("fun", "mylife@CMU"), (4321, "Pin number"), ("204217", "class")],
+              keep={"_ThinkBig": True, "Dorm_number": 7}, pair=("dorm_number", 8, "Dorm_number")),
+    "1b": dict(reasons={"first-name": "symbol", "2nd_year_gpa": "digit", "student age": "space",
+                        "pass": "keyword", "nickname2": "ok", "Major": "ok"},
+               values=[("Somchai", "first-name"), (3.25, "2nd_year_gpa"), (19, "student age"), (50, "pass")],
+               keep={"nickname2": "Bank", "Major": "CPE"}, pair=("major", "ISNE", "Major")),
+    "1c": dict(reasons={"price$": "symbol", "1st_order": "digit", "cup size": "space",
+                        "from": "keyword", "cafeName": "ok", "Menu_count": "ok"},
+               values=[(45, "price$"), ("latte", "1st_order"), ("L", "cup size"), ("CNX", "from")],
+               keep={"cafeName": "Brew", "Menu_count": 12}, pair=("menu_count", 15, "Menu_count")),
+}
 
 
-def lab01(path):
+def check_names(path, spec):
     c = Checker()
     run = run_file(path)
     if not must_run(c, run, "Python ชี้บรรทัดที่ชื่อผิดกฎให้แล้ว ทบทวนกฎตั้งชื่อในทฤษฎี T2 แล้วตั้งชื่อใหม่ทีละบรรทัด"):
         return c
     ns = run.ns
-    check_answers(c, ns, tree_of(path), LAB01_REASONS,
+    check_answers(c, ns, tree_of(path), spec["reasons"],
                   "ดูตัวอักษรแรก · มีเครื่องหมายแปลก ๆ ไหม · มีช่องว่างไหม · เป็นคำที่ Python ใช้เองไหม",
                   compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
     user_vars = {k: v for k, v in ns.items() if not k.startswith("__") and k != "ANSWERS"}
-    for value, old in LAB01_VALUES:
+    for value, old in spec["values"]:
         names = [k for k, v in user_vars.items() if v == value and type(v) is type(value)]
         good = [k for k in names if re.fullmatch(r"[a-z][a-z0-9_]{2,}", k) and not keyword.iskeyword(k)]
         c.check(bool(good), "ตั้งชื่อใหม่ให้ {} (เก็บ {!r}) เป็น snake_case{}".format(
                     old, value, " → " + good[0] if good else ""),
                 "ชื่อใหม่ต้องเป็นตัวเล็ก คั่นคำด้วย _ ยาว 3 ตัวขึ้นไป และค่าต้องเท่าเดิม" if not names
                 else "เจอชื่อ {} แต่ยังไม่ใช่ snake_case ตัวเล็กยาว 3 ตัวขึ้นไป".format(", ".join(names)))
-    c.check(lambda: ns["_ThinkBig"] is True and ns["Dorm_number"] == 7, "_ThinkBig และ Dorm_number ยังอยู่ครบ (ห้ามลบ)")
-    c.check(lambda: ns["dorm_number"] == 8 and ns["Dorm_number"] == 7,
-            "dorm_number = 8 แยกจาก Dorm_number = 7 (case sensitive)",
-            "สร้างตัวแปร dorm_number (d ตัวเล็ก) = 8 เพิ่มอีกตัว")
+    keep = spec["keep"]
+    c.check(lambda: all(ns[k] == v and type(ns[k]) is type(v) for k, v in keep.items()),
+            "{} ยังอยู่ครบ (ห้ามลบ ห้ามแก้)".format(" และ ".join(keep)))
+    new, new_value, base = spec["pair"]
+    c.check(lambda: ns[new] == new_value and ns[base] == keep[base],
+            "{} = {!r} แยกจาก {} = {!r} (case sensitive)".format(new, new_value, base, keep[base]),
+            "สร้างตัวแปร {} (ตัวเล็กทั้งหมด) = {!r} เพิ่มอีกตัว".format(new, new_value))
     shown = run.out.split()
-    c.check(all(str(v) in shown for v in (650510123, "fun", 4321, "204217", True, 7, 8)),
-            "print ค่าของตัวแปรทั้ง 7 ตัวออกมา", "ใส่ชื่อตัวแปรทั้งหมดใน print(...) คั่นด้วย ,")
+    every = [v for v, _ in spec["values"]] + list(keep.values()) + [new_value]
+    c.check(all(str(v) in shown for v in every),
+            "print ค่าของตัวแปรทั้ง {} ตัวออกมา".format(len(every)), "ใส่ชื่อตัวแปรทั้งหมดใน print(...) คั่นด้วย ,")
     return c
+
+
+def lab01(path):
+    return check_names(path, LAB01_SPECS["1"])
 
 
 def lab02(path):
@@ -736,12 +757,22 @@ LABS = {
     21: (MID, "Statement กับ Expression", "lab21_statement_expression.py", lab21),
 }
 
+# ชุดฝึกเพิ่มเติม (ไม่นับใน all) อยู่ในโฟลเดอร์ย่อย labs/lab01_เพิ่มเติม/
+EXTRA_DIR = "lab01_เพิ่มเติม"
+EXTRA = {
+    "1b": (EASY, "ตั้งชื่อตัวแปร ชุดเพิ่มเติม 1 ประวัตินักศึกษา", EXTRA_DIR + "/lab01b_student_profile.py",
+           lambda path: check_names(path, LAB01_SPECS["1b"])),
+    "1c": (EASY, "ตั้งชื่อตัวแปร ชุดเพิ่มเติม 2 ร้านกาแฟ", EXTRA_DIR + "/lab01c_cafe_order.py",
+           lambda path: check_names(path, LAB01_SPECS["1c"])),
+}
+
 
 def run_lab(n, folder, verbose=True):
-    level, title, fname, fn = LABS[n]
+    level, title, fname, fn = LABS[n] if n in LABS else EXTRA[n]
     path = folder / fname
     if verbose:
-        print("\n{} LAB {:02d} · {}  ({})".format(level, n, title, path.relative_to(HERE.parent)))
+        label = "0" + n if isinstance(n, str) else "{:02d}".format(n)
+        print("\n{} LAB {} · {}  ({})".format(level, label, title, path.relative_to(HERE.parent)))
     if not path.exists():
         if verbose:
             print("  ❌ ไม่พบไฟล์")
@@ -763,16 +794,20 @@ def main(argv):
     if not args:
         print(__doc__)
         return 0
-    nums = list(LABS) if args == ["all"] else [int(a) for a in args]
+    nums = list(LABS) if args == ["all"] else [a.lower() if a.lower() in EXTRA else int(a) for a in args]
     results = {n: run_lab(n, folder) for n in nums}
     if len(nums) > 1:
         print("\n" + "=" * 46)
         print("สรุปคะแนน")
         for level, name in ((EASY, "ง่าย  LAB 01–07     "), (MID, "กลาง LAB 08–14 · 21"), (HARD, "ยาก  LAB 15–20     ")):
-            ns = [n for n in nums if LABS[n][0] == level]
+            ns = [n for n in nums if n in LABS and LABS[n][0] == level]
             if ns:
                 marks = " ".join("{:02d}{}".format(n, "✅" if results[n] else "·") for n in ns)
                 print("{} {}  {}/{}   {}".format(level, name, sum(results[n] for n in ns), len(ns), marks))
+        extra = [n for n in nums if n in EXTRA]
+        if extra:
+            marks = " ".join("{}{}".format(n, "✅" if results[n] else "·") for n in extra)
+            print("➕ ชุดเพิ่มเติม LAB 01      {}/{}   {}".format(sum(results[n] for n in extra), len(extra), marks))
         total = sum(results.values())
         print("รวม {}/{} LAB".format(total, len(nums)))
     return 0 if all(results.values()) else 1
