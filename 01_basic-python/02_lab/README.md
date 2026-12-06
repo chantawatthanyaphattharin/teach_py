@@ -245,6 +245,47 @@ area_rounded = round(area, 2)      # 394.08
 
 </details>
 
+### ➕ LAB 02 ชุดฝึกเพิ่มเติม (ทำเมื่อยังไม่คล่อง หรือให้เป็นการบ้าน)
+
+รูปแบบเดียวกับ LAB 02: โค้ด 3 บรรทัดที่ใช้ชื่อไม่สื่อความหมาย ให้ตั้งชื่อใหม่โดยจับคู่จากสูตร เพิ่มค่าที่คำนวณต่อ และปัดเศษด้วย `round` ไฟล์อยู่ในโฟลเดอร์ `labs/lab02_เพิ่มเติม/`
+
+| ชุด | ไฟล์ | ตั้งชื่อใหม่ | เพิ่ม | ตรวจ |
+|---|---|---|---|---|
+| 02b ขับรถไปเที่ยว | `lab02b_road_trip.py` | `x y z` → `distance` `hours` `speed` | `minutes` · `speed_rounded` | `python check.py 2b` |
+| 02c ลดราคาเสื้อ | `lab02c_discount.py` | `m n k` → `price` `discount_rate` `final_price` | `saving` · `final_rounded` | `python check.py 2c` |
+
+ตรวจทั้งสองชุดพร้อมกัน `python check.py 2b 2c` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 02b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+distance = 157               # x เป็นตัวตั้งของการหาร = ระยะทาง (กม.)
+hours = 2.4                  # y เป็นตัวหาร = เวลา (ชม.)
+speed = distance / hours     # ≈ 65.4167 กม./ชม.
+minutes = hours * 60         # 144.0
+speed_rounded = round(speed, 2)   # 65.42
+```
+
+**💡 ทำไม** ความเร็ว = ระยะทาง ÷ เวลา จึงรู้ว่าตัวตั้งคือระยะทาง · ถ้าสลับชื่อ `distance` กับ `hours` โค้ดยังรันได้ แต่คนอ่านจะเข้าใจผิดทั้งหมด
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+price = 1249                                   # ราคาเต็ม
+discount_rate = 0.13                           # ส่วนลด 13%
+final_price = price - price * discount_rate    # ≈ 1086.63
+saving = price - final_price                   # หรือ price * discount_rate
+final_rounded = round(final_price)             # 1087 (int)
+```
+
+**💡 ทำไม** `round(x)` ไม่ใส่ตำแหน่งได้ `int` (1087) แต่ `round(x, 0)` ได้ `float` (1087.0) · `print(saving)` อาจได้ `162.3699999999999` เพราะ float เก็บทศนิยมบางตัวไม่ตรงเป๊ะ (จะเจออีกใน LAB 08)
+
+</details>
+
 ---
 
 ## LAB 03 · นักสืบ type() 🟢
@@ -1339,7 +1380,8 @@ print(make_receipt(item, price, qty, member_rate))
 │  ├─ review.py            # รีวิวละเอียด: อธิบายโค้ดทีละบรรทัด + แนวทางแก้
 │  ├─ reports/             # (สร้างเมื่อใช้ --md) รายงานรีวิว ไม่ขึ้น git
 │  └─ labs/lab01…lab21     # ไฟล์โจทย์ 21 ไฟล์
-│     └─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
-├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ (ดูหลังทำเสร็จ)
+│     ├─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
+│     └─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b 02c
+├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

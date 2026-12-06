@@ -5,7 +5,7 @@
     python check.py 1            ตรวจ LAB 1
     python check.py 1 2 3        ตรวจหลาย LAB
     python check.py all          ตรวจทั้ง 21 LAB + สรุปคะแนน
-    python check.py 1b 1c        ตรวจชุดฝึกเพิ่มเติมของ LAB 01 (labs/lab01_เพิ่มเติม/)
+    python check.py 1b 1c 2b 2c  ตรวจชุดฝึกเพิ่มเติม (labs/lab01_เพิ่มเติม/ และ lab02_เพิ่มเติม/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -270,6 +270,61 @@ def lab02(path):
                 return {"pi", "radius"} <= used
         return False
     c.check(area_uses_names, "area คำนวณจากตัวแปร pi และ radius (ไม่พิมพ์ตัวเลขตรง ๆ)")
+    return c
+
+
+LAB02_SPECS = {
+    # old: ชื่อเดิมที่ต้องหายไป · given: ค่าตั้งต้น · calc: ชื่อ → (ค่าที่ควรได้, ตัวแปรที่สูตรต้องใช้, คำอธิบาย, คำใบ้)
+    # rounded: (ชื่อ, ตัวแปรที่ถูกปัด, ค่าที่ควรได้, คำอธิบาย)
+    "2b": dict(old=("x", "y", "z"), given={"distance": 157, "hours": 2.4},
+               calc={"speed": (157 / 2.4, {"distance", "hours"}, "speed ≈ 65.4167 (ความเร็วเฉลี่ย กม./ชม.)",
+                               "ความเร็ว = ระยะทาง ÷ เวลา ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง ตัวไหนเป็นตัวหาร"),
+                     "minutes": (144.0, {"hours"}, "minutes ≈ 144 (เวลาเป็นนาที)",
+                                 "1 ชั่วโมงมีกี่นาที แล้วคูณกับตัวแปรเวลา")},
+               rounded=("speed_rounded", "speed", 65.42, "ปัดทศนิยม 2 ตำแหน่ง")),
+    "2c": dict(old=("m", "n", "k"), given={"price": 1249, "discount_rate": 0.13},
+               calc={"final_price": (1249 - 1249 * 0.13, {"price", "discount_rate"},
+                                     "final_price ≈ 1086.63 (ราคาหลังลด)",
+                                     "ราคาหลังลด = ราคาเต็ม − ราคาเต็ม × อัตราส่วนลด"),
+                     "saving": (1249 * 0.13, {"price"}, "saving ≈ 162.37 (เงินที่ประหยัดได้)",
+                                "เงินที่ประหยัด = ราคาเต็ม − ราคาหลังลด (หรือคิดจากอัตราส่วนลด)")},
+               rounded=("final_rounded", "final_price", 1087, "ปัดเป็นจำนวนเต็ม")),
+}
+
+
+def check_rename(path, spec):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    old = spec["old"]
+    c.check(lambda: not any(n in ns for n in old), "ไม่มีตัวแปรชื่อ {} แล้ว".format(", ".join(old)),
+            "เปลี่ยนชื่อให้สื่อความหมาย")
+    given = spec["given"]
+    c.check(lambda: all(ns[k] == v for k, v in given.items()),
+            " และ ".join("{} = {}".format(k, v) for k, v in given.items()),
+            "จับคู่ชื่อใหม่กับค่าเดิมให้ถูก ค่าห้ามเปลี่ยน")
+
+    def value_of(name):
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+                return node.value
+        return None
+
+    def uses(name, needed):
+        value = value_of(name)
+        return value is not None and needed <= {n.id for n in ast.walk(value) if isinstance(n, ast.Name)}
+
+    for name, (exp, needed, msg, hint) in spec["calc"].items():
+        c.check(lambda: close(ns[name], exp, 1e-4), msg, hint)
+        c.check(lambda: uses(name, needed), "{} คำนวณจากตัวแปร {} (ไม่พิมพ์ตัวเลขตรง ๆ)".format(
+            name, " และ ".join(sorted(needed))))
+    rname, base, rexp, how = spec["rounded"]
+    c.check(lambda: ns[rname] == rexp and type(ns[rname]) is type(rexp),
+            "{} = {!r} ({})".format(rname, rexp, how), "ใช้ round กับ {} · ลองดูว่าใส่ตัวเลขตัวที่สองหรือไม่".format(base))
+    c.check(lambda: uses(rname, {base}) and "round" in called_names(value_of(rname)),
+            "{} ได้จาก round({} ...)".format(rname, base))
     return c
 
 
@@ -757,13 +812,16 @@ LABS = {
     21: (MID, "Statement กับ Expression", "lab21_statement_expression.py", lab21),
 }
 
-# ชุดฝึกเพิ่มเติม (ไม่นับใน all) อยู่ในโฟลเดอร์ย่อย labs/lab01_เพิ่มเติม/
-EXTRA_DIR = "lab01_เพิ่มเติม"
+# ชุดฝึกเพิ่มเติม (ไม่นับใน all) อยู่ในโฟลเดอร์ย่อย labs/labNN_เพิ่มเติม/
 EXTRA = {
-    "1b": (EASY, "ตั้งชื่อตัวแปร ชุดเพิ่มเติม 1 ประวัตินักศึกษา", EXTRA_DIR + "/lab01b_student_profile.py",
+    "1b": (EASY, "ตั้งชื่อตัวแปร ชุดเพิ่มเติม 1 ประวัตินักศึกษา", "lab01_เพิ่มเติม/lab01b_student_profile.py",
            lambda path: check_names(path, LAB01_SPECS["1b"])),
-    "1c": (EASY, "ตั้งชื่อตัวแปร ชุดเพิ่มเติม 2 ร้านกาแฟ", EXTRA_DIR + "/lab01c_cafe_order.py",
+    "1c": (EASY, "ตั้งชื่อตัวแปร ชุดเพิ่มเติม 2 ร้านกาแฟ", "lab01_เพิ่มเติม/lab01c_cafe_order.py",
            lambda path: check_names(path, LAB01_SPECS["1c"])),
+    "2b": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 1 ขับรถไปเที่ยว", "lab02_เพิ่มเติม/lab02b_road_trip.py",
+           lambda path: check_rename(path, LAB02_SPECS["2b"])),
+    "2c": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 2 ลดราคาเสื้อ", "lab02_เพิ่มเติม/lab02c_discount.py",
+           lambda path: check_rename(path, LAB02_SPECS["2c"])),
 }
 
 
@@ -807,7 +865,7 @@ def main(argv):
         extra = [n for n in nums if n in EXTRA]
         if extra:
             marks = " ".join("{}{}".format(n, "✅" if results[n] else "·") for n in extra)
-            print("➕ ชุดเพิ่มเติม LAB 01      {}/{}   {}".format(sum(results[n] for n in extra), len(extra), marks))
+            print("➕ ชุดเพิ่มเติม            {}/{}   {}".format(sum(results[n] for n in extra), len(extra), marks))
         total = sum(results.values())
         print("รวม {}/{} LAB".format(total, len(nums)))
     return 0 if all(results.values()) else 1
