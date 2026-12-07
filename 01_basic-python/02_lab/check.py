@@ -5,7 +5,7 @@
     python check.py 1            ตรวจ LAB 1
     python check.py 1 2 3        ตรวจหลาย LAB
     python check.py all          ตรวจทั้ง 21 LAB + สรุปคะแนน
-    python check.py 1b 1c 2b 2c  ตรวจชุดฝึกเพิ่มเติม (labs/lab01_เพิ่มเติม/ และ lab02_เพิ่มเติม/)
+    python check.py 1b 1c 2b 2c 2d 2e 2f  ตรวจชุดฝึกเพิ่มเติม (labs/lab01_เพิ่มเติม/ และ lab02_เพิ่มเติม/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -289,6 +289,24 @@ LAB02_SPECS = {
                      "saving": (1249 * 0.13, {"price"}, "saving ≈ 162.37 (เงินที่ประหยัดได้)",
                                 "เงินที่ประหยัด = ราคาเต็ม − ราคาหลังลด (หรือคิดจากอัตราส่วนลด)")},
                rounded=("final_rounded", "final_price", 1087, "ปัดเป็นจำนวนเต็ม")),
+    "2d": dict(old=("p", "q", "r"), given={"units": 245, "rate_per_unit": 4.18},
+               calc={"bill": (245 * 4.18, {"units", "rate_per_unit"}, "bill ≈ 1024.1 (ค่าไฟทั้งเดือน)",
+                              "ค่าไฟ = จำนวนหน่วย × ราคาต่อหน่วย อ่านโจทย์ว่า 245 กับ 4.18 คืออะไร"),
+                     "daily_bill": (245 * 4.18 / 30, {"bill"}, "daily_bill ≈ 34.1367 (ค่าไฟเฉลี่ยต่อวัน)",
+                                    "เอาค่าไฟทั้งเดือนหารด้วยจำนวนวันในเดือน")},
+               rounded=("daily_rounded", "daily_bill", 34.14, "ปัดทศนิยม 2 ตำแหน่ง")),
+    "2e": dict(old=("s", "t", "u"), given={"total_bill": 1847, "people": 6},
+               calc={"per_person": (1847 / 6, {"total_bill", "people"}, "per_person ≈ 307.8333 (จ่ายคนละ)",
+                                    "จ่ายคนละ = ค่าอาหารรวม ÷ จำนวนคน ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "service_charge": (1847 * 0.1, {"total_bill"}, "service_charge ≈ 184.7 (ค่าบริการ 10%)",
+                                        "10% = 0.1 แล้วคูณกับค่าอาหารรวม")},
+               rounded=("per_person_rounded", "per_person", 307.83, "ปัดทศนิยม 2 ตำแหน่ง")),
+    "2f": dict(old=("g", "h", "i"), given={"deposit": 25000, "interest_rate": 0.0185},
+               calc={"interest": (25000 * 0.0185, {"deposit", "interest_rate"}, "interest ≈ 462.5 (ดอกเบี้ย 1 ปี)",
+                                  "ดอกเบี้ย = เงินฝาก × อัตราดอกเบี้ย อ่านโจทย์ว่า 25000 กับ 0.0185 คืออะไร"),
+                     "total": (25000 + 25000 * 0.0185, {"deposit", "interest"}, "total ≈ 25462.5 (เงินรวมเมื่อครบปี)",
+                               "เงินรวม = เงินฝาก + ดอกเบี้ย")},
+               rounded=("interest_rounded", "interest", round(25000 * 0.0185), "ปัดเป็นจำนวนเต็ม")),
 }
 
 
@@ -822,6 +840,12 @@ EXTRA = {
            lambda path: check_rename(path, LAB02_SPECS["2b"])),
     "2c": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 2 ลดราคาเสื้อ", "lab02_เพิ่มเติม/lab02c_discount.py",
            lambda path: check_rename(path, LAB02_SPECS["2c"])),
+    "2d": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 3 ค่าไฟฟ้า", "lab02_เพิ่มเติม/lab02d_electric_bill.py",
+           lambda path: check_rename(path, LAB02_SPECS["2d"])),
+    "2e": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 4 หารค่าอาหาร", "lab02_เพิ่มเติม/lab02e_split_bill.py",
+           lambda path: check_rename(path, LAB02_SPECS["2e"])),
+    "2f": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 5 ดอกเบี้ยเงินฝาก", "lab02_เพิ่มเติม/lab02f_interest.py",
+           lambda path: check_rename(path, LAB02_SPECS["2f"])),
 }
 
 

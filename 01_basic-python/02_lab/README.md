@@ -253,8 +253,11 @@ area_rounded = round(area, 2)      # 394.08
 |---|---|---|---|---|
 | 02b ขับรถไปเที่ยว | `lab02b_road_trip.py` | `x y z` → `distance` `hours` `speed` | `minutes` · `speed_rounded` | `python check.py 2b` |
 | 02c ลดราคาเสื้อ | `lab02c_discount.py` | `m n k` → `price` `discount_rate` `final_price` | `saving` · `final_rounded` | `python check.py 2c` |
+| 02d ค่าไฟฟ้า | `lab02d_electric_bill.py` | `p q r` → `units` `rate_per_unit` `bill` | `daily_bill` · `daily_rounded` | `python check.py 2d` |
+| 02e หารค่าอาหาร | `lab02e_split_bill.py` | `s t u` → `total_bill` `people` `per_person` | `service_charge` · `per_person_rounded` | `python check.py 2e` |
+| 02f ดอกเบี้ยเงินฝาก | `lab02f_interest.py` | `g h i` → `deposit` `interest_rate` `interest` | `total` · `interest_rounded` | `python check.py 2f` |
 
-ตรวจทั้งสองชุดพร้อมกัน `python check.py 2b 2c` (ไม่นับรวมใน `python check.py all`)
+ตรวจทุกชุดพร้อมกัน `python check.py 2b 2c 2d 2e 2f` (ไม่นับรวมใน `python check.py all`)
 
 <details>
 <summary>✅ เฉลยชุด 02b (ทำเองก่อนแล้วค่อยเปิด)</summary>
@@ -283,6 +286,51 @@ final_rounded = round(final_price)             # 1087 (int)
 ```
 
 **💡 ทำไม** `round(x)` ไม่ใส่ตำแหน่งได้ `int` (1087) แต่ `round(x, 0)` ได้ `float` (1087.0) · `print(saving)` อาจได้ `162.3699999999999` เพราะ float เก็บทศนิยมบางตัวไม่ตรงเป๊ะ (จะเจออีกใน LAB 08)
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02d (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+units = 245                            # จำนวนหน่วยที่ใช้
+rate_per_unit = 4.18                   # ราคาต่อหน่วย (บาท)
+bill = units * rate_per_unit           # ≈ 1024.1
+daily_bill = bill / 30                 # ≈ 34.1367
+daily_rounded = round(daily_bill, 2)   # 34.14
+```
+
+**💡 ทำไม** การคูณสลับที่ได้ สูตรจึงไม่ได้บอกว่าตัวไหนคือหน่วย ต้อง**อ่านโจทย์**ว่า 245 คือหน่วย 4.18 คือราคาต่อหน่วย · `daily_bill` ใช้ `bill` ที่คำนวณไว้แล้ว ไม่ต้องคูณใหม่
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02e (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+total_bill = 1847                           # ค่าอาหารรวม (ตัวตั้ง)
+people = 6                                  # จำนวนคน (ตัวหาร)
+per_person = total_bill / people            # ≈ 307.8333
+service_charge = total_bill * 0.1           # ≈ 184.7
+per_person_rounded = round(per_person, 2)   # 307.83
+```
+
+**💡 ทำไม** หารค่าอาหารด้วยจำนวนคน ตัวตั้งจึงเป็นค่าอาหาร · `print(service_charge)` จะได้ `184.70000000000002` เป็นเรื่อง float แบบเดียวกับ 02c
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02f (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+deposit = 25000                        # เงินฝาก
+interest_rate = 0.0185                 # ดอกเบี้ย 1.85% ต่อปี
+interest = deposit * interest_rate     # 462.5
+total = deposit + interest             # 25462.5
+interest_rounded = round(interest)     # 462 ไม่ใช่ 463!
+```
+
+**💡 ทำไม** เมื่อเศษเป็น `.5` พอดี `round` ของ Python จะปัดไปหา**เลขคู่**ที่ใกล้ที่สุด (banker's rounding) จึงได้ `round(462.5)` = 462 แต่ `round(463.5)` = 464 ซึ่งต่างจากการปัดเศษที่เรียนในวิชาคณิตศาสตร์
 
 </details>
 
@@ -1381,7 +1429,7 @@ print(make_receipt(item, price, qty, member_rate))
 │  ├─ reports/             # (สร้างเมื่อใช้ --md) รายงานรีวิว ไม่ขึ้น git
 │  └─ labs/lab01…lab21     # ไฟล์โจทย์ 21 ไฟล์
 │     ├─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
-│     └─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b 02c
+│     └─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b–02f
 ├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```
