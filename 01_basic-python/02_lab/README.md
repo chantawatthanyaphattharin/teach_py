@@ -334,6 +334,59 @@ interest_rounded = round(interest)     # 462 ไม่ใช่ 463!
 
 </details>
 
+#### ➕ LAB 02 ชุดวันที่ 9 ธ.ค. 2026 (โฟลเดอร์ `labs/lab_09_12_2026/`)
+
+| ชุด | ไฟล์ | ตั้งชื่อใหม่ | เพิ่ม | ตรวจ |
+|---|---|---|---|---|
+| 02g น้ำมันรถ | `lab02g_fuel.py` | `j k l` → `trip_km` `fuel_liters` `km_per_liter` | `fuel_cost` · `km_per_liter_rounded` | `python check.py 2g` |
+| 02h คะแนนสอบ | `lab02h_exam_percent.py` | `d e f` → `score` `full_score` `percent` | `missed` · `percent_rounded` | `python check.py 2h` |
+| 02i เก็บเงินซื้อโทรศัพท์ | `lab02i_saving_goal.py` | `v w y` → `goal` `monthly_saving` `months` | `daily_saving` · `months_rounded` | `python check.py 2i` |
+
+<details>
+<summary>✅ เฉลยชุด 02g (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+trip_km = 420                                  # ระยะทาง (ตัวตั้ง)
+fuel_liters = 28.5                             # น้ำมันที่ใช้ (ตัวหาร)
+km_per_liter = trip_km / fuel_liters           # ≈ 14.7368
+fuel_cost = fuel_liters * 33.5                 # 954.75
+km_per_liter_rounded = round(km_per_liter, 2)  # 14.74
+```
+
+**💡 ทำไม** หน่วย "กิโลเมตรต่อลิตร" บอกสูตรอยู่แล้ว: กิโลเมตร ÷ ลิตร · ค่าน้ำมันคิดจากจำนวนลิตร ไม่ใช่ระยะทาง
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02h (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+score = 83                                     # คะแนนที่ได้ (ตัวตั้ง)
+full_score = 120                               # คะแนนเต็ม (ตัวหาร)
+percent = score / full_score * 100             # ≈ 69.1667
+missed = full_score - score                    # 37
+percent_rounded = round(percent, 1)            # 69.2
+```
+
+**💡 ทำไม** `missed` ต้องคำนวณจาก `full_score - score` ถ้าพิมพ์ `37` ตรง ๆ พอคะแนนเปลี่ยน ค่านี้จะผิดทันที
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02i (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+goal = 15000                                   # ราคาโทรศัพท์ (ตัวตั้ง)
+monthly_saving = 1750                          # เก็บได้ต่อเดือน (ตัวหาร)
+months = goal / monthly_saving                 # ≈ 8.5714
+daily_saving = monthly_saving / 30             # ≈ 58.3333
+months_rounded = round(months)                 # 9 (int)
+```
+
+**💡 ทำไม** `round(months)` ได้ 9 ตรงกับชีวิตจริงพอดี เพราะ 8 เดือนยังเก็บไม่ครบ · แต่ระวัง ถ้าได้ 8.4 เดือน `round` จะได้ 8 ซึ่งยังไม่พอ (เรื่องปัดขึ้นเสมอจะได้เรียนทีหลัง)
+
+</details>
+
 ---
 
 ## LAB 03 · นักสืบ type() 🟢
@@ -427,6 +480,58 @@ price = float(input("price: "))            # บั๊ก 3: "15.5" * 2 = "15.51
 ```
 
 **💡 ทำไม** `input()` คืนค่าเป็น `str` เสมอ แม้ผู้ใช้พิมพ์ตัวเลข · ราคาอาจมีทศนิยมจึงใช้ `float()` ส่วนปีและจำนวนนับใช้ `int()`
+
+</details>
+
+### ➕ LAB 04 ชุดฝึกเพิ่มเติม (ชุดวันที่ 9 ธ.ค. 2026 · โฟลเดอร์ `labs/lab_09_12_2026/`)
+
+รูปแบบเดียวกับ LAB 04: แต่ละไฟล์มีบั๊ก 3 จุดจากการลืมว่า `input()` คืน `str` แก้ให้ได้ผลตามที่โจทย์บอก (ตัวตรวจป้อน input ให้เอง 2 ชุด)
+
+| ชุด | ไฟล์ | ป้อน | ผลที่ควรได้ | ตรวจ |
+|---|---|---|---|---|
+| 04b อายุและคะแนน | `lab04b_age_score.py` | `2549, 35, 42, 1.72` | `Age in 2569 is 20` · `total = 77` · `height in cm = 172.0` | `python check.py 4b` |
+| 04c ร้านกาแฟ | `lab04c_coffee_shop.py` | `3, 500, 0.25` | `total price = 135` · `change = 365` · `beans in grams = 250.0` | `python check.py 4c` |
+| 04d เปรียบเทียบตัวเลข | `lab04d_compare_numbers.py` | `10, 9, 36.6` | `a > b is True` · `max = 10` · `fever is False` | `python check.py 4d` |
+
+ตรวจทุกชุดของวันนี้พร้อมกัน `python check.py 2g 2h 2i 4b 4c 4d` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 04b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+birth = int(input("Birth year (B.E.): "))      # บั๊ก 1: 2569 - "2549" → TypeError
+midterm = int(input("midterm: "))              # บั๊ก 2: "35" + "42" = "3542"
+final = int(input("final: "))
+height = float(input("height (m): "))          # บั๊ก 3: "1.72" * 100 = ข้อความซ้ำ 100 ครั้ง
+```
+
+**💡 ทำไม** `str * int` ไม่พัง แต่ได้ข้อความซ้ำ ๆ จึงต้องสังเกตผลเอง · ความสูงมีทศนิยมจึงใช้ `float()`
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 04c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+cups = int(input("cups: "))                    # บั๊ก 1: "3" * 45 = "333...3"
+paid = int(input("paid: "))                    # บั๊ก 2: str - str → TypeError
+weight = float(input("coffee beans (kg): "))   # บั๊ก 3: "0.25" * 1000 = ข้อความซ้ำ
+```
+
+**💡 ทำไม** แก้ `cups` จุดเดียวแล้วบรรทัด `change` ก็ยังพัง เพราะ `paid` ยังเป็น `str` · บั๊กชนิดข้อมูลต้องแก้ที่ต้นทาง (ตอนรับ input) ทุกตัว
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 04d (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+a = int(input("a: "))                          # บั๊ก 1-2: เทียบ str ทีละตัวอักษร
+b = int(input("b: "))
+temp = float(input("body temperature: "))      # บั๊ก 3: int("36.6") → ValueError
+```
+
+**💡 ทำไม** `"10" > "9"` เป็น `False` เพราะ Python เทียบ str ทีละตัวอักษร (`"1"` มาก่อน `"9"`) เหมือนเรียงคำในพจนานุกรม · `max` ก็เทียบแบบเดียวกันจึงได้ `"9"` · `int()` แปลงข้อความที่มีจุดทศนิยมไม่ได้ ต้องใช้ `float()`
 
 </details>
 
@@ -1429,7 +1534,8 @@ print(make_receipt(item, price, qty, member_rate))
 │  ├─ reports/             # (สร้างเมื่อใช้ --md) รายงานรีวิว ไม่ขึ้น git
 │  └─ labs/lab01…lab21     # ไฟล์โจทย์ 21 ไฟล์
 │     ├─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
-│     └─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b–02f
-├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ (ดูหลังทำเสร็จ)
+│     ├─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b–02f
+│     └─ lab_09_12_2026/   # ชุดวันที่ 9 ธ.ค. 2026: LAB 02g–02i และ LAB 04b–04d
+├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

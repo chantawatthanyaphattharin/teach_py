@@ -6,6 +6,7 @@
     python check.py 1 2 3        ตรวจหลาย LAB
     python check.py all          ตรวจทั้ง 21 LAB + สรุปคะแนน
     python check.py 1b 1c 2b 2c 2d 2e 2f  ตรวจชุดฝึกเพิ่มเติม (labs/lab01_เพิ่มเติม/ และ lab02_เพิ่มเติม/)
+    python check.py 2g 2h 2i 4b 4c 4d     ตรวจชุดฝึกวันที่ 9 ธ.ค. 2026 (labs/lab_09_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -307,6 +308,24 @@ LAB02_SPECS = {
                      "total": (25000 + 25000 * 0.0185, {"deposit", "interest"}, "total ≈ 25462.5 (เงินรวมเมื่อครบปี)",
                                "เงินรวม = เงินฝาก + ดอกเบี้ย")},
                rounded=("interest_rounded", "interest", round(25000 * 0.0185), "ปัดเป็นจำนวนเต็ม")),
+    "2g": dict(old=("j", "k", "l"), given={"trip_km": 420, "fuel_liters": 28.5},
+               calc={"km_per_liter": (420 / 28.5, {"trip_km", "fuel_liters"}, "km_per_liter ≈ 14.7368 (กิโลเมตรต่อลิตร)",
+                                      "กิโลเมตรต่อลิตร = ระยะทาง ÷ น้ำมันที่ใช้ ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "fuel_cost": (28.5 * 33.5, {"fuel_liters"}, "fuel_cost ≈ 954.75 (ค่าน้ำมันทั้งหมด)",
+                                   "ค่าน้ำมัน = จำนวนลิตร × ราคาต่อลิตร")},
+               rounded=("km_per_liter_rounded", "km_per_liter", 14.74, "ปัดทศนิยม 2 ตำแหน่ง")),
+    "2h": dict(old=("d", "e", "f"), given={"score": 83, "full_score": 120},
+               calc={"percent": (83 / 120 * 100, {"score", "full_score"}, "percent ≈ 69.1667 (เปอร์เซ็นต์ที่ได้)",
+                                 "เปอร์เซ็นต์ = คะแนนที่ได้ ÷ คะแนนเต็ม × 100 ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "missed": (37, {"score", "full_score"}, "missed = 37 (คะแนนที่ขาดไป)",
+                                "คะแนนที่ขาด = คะแนนเต็ม − คะแนนที่ได้")},
+               rounded=("percent_rounded", "percent", 69.2, "ปัดทศนิยม 1 ตำแหน่ง")),
+    "2i": dict(old=("v", "w", "y"), given={"goal": 15000, "monthly_saving": 1750},
+               calc={"months": (15000 / 1750, {"goal", "monthly_saving"}, "months ≈ 8.5714 (จำนวนเดือนที่ต้องเก็บ)",
+                                "จำนวนเดือน = ราคาที่อยากได้ ÷ เงินที่เก็บได้ต่อเดือน"),
+                     "daily_saving": (1750 / 30, {"monthly_saving"}, "daily_saving ≈ 58.3333 (เก็บได้ต่อวัน)",
+                                      "เอาเงินที่เก็บได้ต่อเดือนหารด้วยจำนวนวันในเดือน")},
+               rounded=("months_rounded", "months", 9, "ปัดเป็นจำนวนเต็ม")),
 }
 
 
@@ -373,6 +392,30 @@ def lab04(path):
         for line in exp:
             c.check(line in run.lines, "ป้อน {} → เห็นบรรทัด \"{}\"".format(inputs, line),
                     "ถ้าได้ 52 แทน 7 แปลว่ายังเอา str มาต่อกัน")
+    return c
+
+
+LAB04_SPECS = {
+    # (ค่าที่ป้อน, บรรทัดที่ต้องเห็น) 2 ชุด ชุดที่สองกันการพิมพ์คำตอบตรง ๆ
+    "4b": [((2549, 35, 42, 1.72), ["Age in 2569 is 20", "total = 77", "height in cm = 172.0"]),
+           ((2550, 18, 25, 1.6), ["Age in 2569 is 19", "total = 43", "height in cm = 160.0"])],
+    "4c": [((3, 500, 0.25), ["total price = 135", "change = 365", "beans in grams = 250.0"]),
+           ((2, 100, 1.5), ["total price = 90", "change = 10", "beans in grams = 1500.0"])],
+    "4d": [((10, 9, 36.6), ["a > b is True", "max = 10", "fever is False"]),
+           ((25, 100, 38.2), ["a > b is False", "max = 100", "fever is True"])],
+}
+
+
+def check_inputs(path, cases):
+    c = Checker()
+    for inputs, exp in cases:
+        run = run_file(path, inputs)
+        if not must_run(c, run, "input() คืนค่าเป็น str เสมอ · ตัวเลขที่มีทศนิยมแปลงด้วย int() ไม่ได้"):
+            return c
+        for line in exp:
+            c.check(line in run.lines, "ป้อน {} → เห็นบรรทัด \"{}\"".format(inputs, line),
+                    "ผลแปลก ๆ แบบต่อข้อความ ทำซ้ำข้อความ หรือเทียบผิด แปลว่ายังเป็น str · "
+                    "ถ้าได้ .0 เกินมา แปลว่าเลือกชนิดผิด (จำนวนเต็มใช้ int)")
     return c
 
 
@@ -846,6 +889,19 @@ EXTRA = {
            lambda path: check_rename(path, LAB02_SPECS["2e"])),
     "2f": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 5 ดอกเบี้ยเงินฝาก", "lab02_เพิ่มเติม/lab02f_interest.py",
            lambda path: check_rename(path, LAB02_SPECS["2f"])),
+    # ชุดวันที่ 9 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_09_12_2026/
+    "2g": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 6 น้ำมันรถ", "lab_09_12_2026/lab02g_fuel.py",
+           lambda path: check_rename(path, LAB02_SPECS["2g"])),
+    "2h": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 7 คะแนนสอบ", "lab_09_12_2026/lab02h_exam_percent.py",
+           lambda path: check_rename(path, LAB02_SPECS["2h"])),
+    "2i": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 8 เก็บเงินซื้อโทรศัพท์", "lab_09_12_2026/lab02i_saving_goal.py",
+           lambda path: check_rename(path, LAB02_SPECS["2i"])),
+    "4b": (EASY, "input() ให้ str เสมอ ชุดเพิ่มเติม 1 อายุและคะแนน", "lab_09_12_2026/lab04b_age_score.py",
+           lambda path: check_inputs(path, LAB04_SPECS["4b"])),
+    "4c": (EASY, "input() ให้ str เสมอ ชุดเพิ่มเติม 2 ร้านกาแฟ", "lab_09_12_2026/lab04c_coffee_shop.py",
+           lambda path: check_inputs(path, LAB04_SPECS["4c"])),
+    "4d": (EASY, "input() ให้ str เสมอ ชุดเพิ่มเติม 3 เปรียบเทียบตัวเลข", "lab_09_12_2026/lab04d_compare_numbers.py",
+           lambda path: check_inputs(path, LAB04_SPECS["4d"])),
 }
 
 
