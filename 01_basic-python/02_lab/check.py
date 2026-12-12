@@ -7,6 +7,7 @@
     python check.py all          ตรวจทั้ง 21 LAB + สรุปคะแนน
     python check.py 1b 1c 2b 2c 2d 2e 2f  ตรวจชุดฝึกเพิ่มเติม (labs/lab01_เพิ่มเติม/ และ lab02_เพิ่มเติม/)
     python check.py 2g 2h 2i 4b 4c 4d     ตรวจชุดฝึกวันที่ 9 ธ.ค. 2026 (labs/lab_09_12_2026/)
+    python check.py 2j 2k 2l              ตรวจชุดฝึกวันที่ 11 ธ.ค. 2026 (labs/lab_11_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -326,6 +327,24 @@ LAB02_SPECS = {
                      "daily_saving": (1750 / 30, {"monthly_saving"}, "daily_saving ≈ 58.3333 (เก็บได้ต่อวัน)",
                                       "เอาเงินที่เก็บได้ต่อเดือนหารด้วยจำนวนวันในเดือน")},
                rounded=("months_rounded", "months", 9, "ปัดเป็นจำนวนเต็ม")),
+    "2j": dict(old=("n1", "n2", "n3"), given={"file_mb": 1536, "mb_per_sec": 12.5},
+               calc={"seconds": (1536 / 12.5, {"file_mb", "mb_per_sec"}, "seconds ≈ 122.88 (เวลาดาวน์โหลดเป็นวินาที)",
+                                 "เวลา = ขนาดไฟล์ ÷ ความเร็ว ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "minutes": (1536 / 12.5 / 60, {"seconds"}, "minutes ≈ 2.048 (เวลาเป็นนาที)",
+                                 "1 นาทีมี 60 วินาที เอาตัวแปรวินาทีมาแปลง")},
+               rounded=("seconds_rounded", "seconds", 123, "ปัดเป็นจำนวนเต็ม")),
+    "2k": dict(old=("v1", "v2", "v3"), given={"total_price": 189, "weight_kg": 2.35},
+               calc={"price_per_kg": (189 / 2.35, {"total_price", "weight_kg"}, "price_per_kg ≈ 80.4255 (บาทต่อกิโลกรัม)",
+                                      "ราคาต่อกิโลกรัม = เงินที่จ่าย ÷ น้ำหนัก ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "price_per_100g": (189 / 2.35 / 10, {"price_per_kg"}, "price_per_100g ≈ 8.0426 (บาทต่อ 100 กรัม)",
+                                        "1 กิโลกรัม = 1000 กรัม ราคา 100 กรัมจึงเป็นกี่ส่วนของราคา 1 กิโลกรัม")},
+               rounded=("price_per_kg_rounded", "price_per_kg", 80.43, "ปัดทศนิยม 2 ตำแหน่ง")),
+    "2l": dict(old=("x1", "x2", "x3"), given={"usd": 245, "baht_per_usd": 35.87},
+               calc={"baht": (245 * 35.87, {"usd", "baht_per_usd"}, "baht ≈ 8788.15 (เงินบาทที่แลกได้)",
+                              "เงินบาท = จำนวนดอลลาร์ × อัตราแลกเปลี่ยน อ่านโจทย์ว่า 245 กับ 35.87 คืออะไร"),
+                     "after_fee": (245 * 35.87 - 150, {"baht"}, "after_fee ≈ 8638.15 (หลังหักค่าธรรมเนียม)",
+                                   "เอาเงินบาทที่แลกได้ลบค่าธรรมเนียม")},
+               rounded=("after_fee_rounded", "after_fee", 8638, "ปัดเป็นจำนวนเต็ม")),
 }
 
 
@@ -902,6 +921,13 @@ EXTRA = {
            lambda path: check_inputs(path, LAB04_SPECS["4c"])),
     "4d": (EASY, "input() ให้ str เสมอ ชุดเพิ่มเติม 3 เปรียบเทียบตัวเลข", "lab_09_12_2026/lab04d_compare_numbers.py",
            lambda path: check_inputs(path, LAB04_SPECS["4d"])),
+    # ชุดวันที่ 11 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_11_12_2026/
+    "2j": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 9 ดาวน์โหลดเกม", "lab_11_12_2026/lab02j_download.py",
+           lambda path: check_rename(path, LAB02_SPECS["2j"])),
+    "2k": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 10 ราคามังคุด", "lab_11_12_2026/lab02k_fruit_price.py",
+           lambda path: check_rename(path, LAB02_SPECS["2k"])),
+    "2l": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 11 แลกเงินกลับบ้าน", "lab_11_12_2026/lab02l_exchange.py",
+           lambda path: check_rename(path, LAB02_SPECS["2l"])),
 }
 
 

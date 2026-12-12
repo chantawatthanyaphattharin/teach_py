@@ -387,6 +387,61 @@ months_rounded = round(months)                 # 9 (int)
 
 </details>
 
+#### ➕ LAB 02 ชุดวันที่ 11 ธ.ค. 2026 (โฟลเดอร์ `labs/lab_11_12_2026/`)
+
+| ชุด | ไฟล์ | ตั้งชื่อใหม่ | เพิ่ม | ตรวจ |
+|---|---|---|---|---|
+| 02j ดาวน์โหลดเกม | `lab02j_download.py` | `n1 n2 n3` → `file_mb` `mb_per_sec` `seconds` | `minutes` · `seconds_rounded` | `python check.py 2j` |
+| 02k ราคามังคุด | `lab02k_fruit_price.py` | `v1 v2 v3` → `total_price` `weight_kg` `price_per_kg` | `price_per_100g` · `price_per_kg_rounded` | `python check.py 2k` |
+| 02l แลกเงินกลับบ้าน | `lab02l_exchange.py` | `x1 x2 x3` → `usd` `baht_per_usd` `baht` | `after_fee` · `after_fee_rounded` | `python check.py 2l` |
+
+ตรวจทั้งสามชุดพร้อมกัน `python check.py 2j 2k 2l` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 02j (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+file_mb = 1536                                 # ขนาดไฟล์ (ตัวตั้ง)
+mb_per_sec = 12.5                              # ความเร็ว (ตัวหาร)
+seconds = file_mb / mb_per_sec                 # 122.88
+minutes = seconds / 60                         # ≈ 2.048
+seconds_rounded = round(seconds)               # 123 (int)
+```
+
+**💡 ทำไม** หน่วย "MB ต่อวินาที" บอกว่า MB ÷ ความเร็ว = วินาที · ชื่อตัวแปรที่มีหน่วยติดมา (`_mb` `_per_sec`) ช่วยกันใส่ผิดหน่วย
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02k (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+total_price = 189                              # เงินที่จ่าย (ตัวตั้ง)
+weight_kg = 2.35                               # น้ำหนัก (ตัวหาร)
+price_per_kg = total_price / weight_kg         # ≈ 80.4255
+price_per_100g = price_per_kg / 10             # ≈ 8.0426 (1 กก. = 10 × 100 กรัม)
+price_per_kg_rounded = round(price_per_kg, 2)  # 80.43
+```
+
+**💡 ทำไม** "ราคาต่อกิโลกรัม" คือ บาท ÷ กิโลกรัม ถ้าสลับเป็น `weight_kg / total_price` จะได้ "กิโลกรัมต่อบาท" ซึ่งรันได้แต่ความหมายผิด
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02l (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+usd = 245                                      # เงินดอลลาร์ที่เหลือ
+baht_per_usd = 35.87                           # อัตราแลกเปลี่ยน
+baht = usd * baht_per_usd                      # ≈ 8788.15
+after_fee = baht - 150                         # ≈ 8638.15
+after_fee_rounded = round(after_fee)           # 8638
+```
+
+**💡 ทำไม** การคูณสลับที่ได้ สูตรจึงบอกไม่ได้ว่าตัวไหนคืออะไร ต้องอ่านโจทย์: 245 คือจำนวนดอลลาร์ 35.87 คืออัตราแลกเปลี่ยน · ชื่อ `baht_per_usd` บอกหน่วยครบว่า "บาทต่อ 1 ดอลลาร์"
+
+</details>
+
 ---
 
 ## LAB 03 · นักสืบ type() 🟢
@@ -1535,7 +1590,8 @@ print(make_receipt(item, price, qty, member_rate))
 │  └─ labs/lab01…lab21     # ไฟล์โจทย์ 21 ไฟล์
 │     ├─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
 │     ├─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b–02f
-│     └─ lab_09_12_2026/   # ชุดวันที่ 9 ธ.ค. 2026: LAB 02g–02i และ LAB 04b–04d
-├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ (ดูหลังทำเสร็จ)
+│     ├─ lab_09_12_2026/   # ชุดวันที่ 9 ธ.ค. 2026: LAB 02g–02i และ LAB 04b–04d
+│     └─ lab_11_12_2026/   # ชุดวันที่ 11 ธ.ค. 2026: LAB 02j–02l
+├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ lab_11_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```
