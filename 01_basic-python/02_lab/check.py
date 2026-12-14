@@ -8,6 +8,7 @@
     python check.py 1b 1c 2b 2c 2d 2e 2f  ตรวจชุดฝึกเพิ่มเติม (labs/lab01_เพิ่มเติม/ และ lab02_เพิ่มเติม/)
     python check.py 2g 2h 2i 4b 4c 4d     ตรวจชุดฝึกวันที่ 9 ธ.ค. 2026 (labs/lab_09_12_2026/)
     python check.py 2j 2k 2l              ตรวจชุดฝึกวันที่ 11 ธ.ค. 2026 (labs/lab_11_12_2026/)
+    python check.py 2m 2n 2o              ตรวจชุดฝึกวันที่ 14 ธ.ค. 2026 (labs/lab_14_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -345,6 +346,24 @@ LAB02_SPECS = {
                      "after_fee": (245 * 35.87 - 150, {"baht"}, "after_fee ≈ 8638.15 (หลังหักค่าธรรมเนียม)",
                                    "เอาเงินบาทที่แลกได้ลบค่าธรรมเนียม")},
                rounded=("after_fee_rounded", "after_fee", 8638, "ปัดเป็นจำนวนเต็ม")),
+    "2m": dict(old=("a1", "a2", "a3"), given={"run_minutes": 68, "run_km": 10.5},
+               calc={"pace": (68 / 10.5, {"run_minutes", "run_km"}, "pace ≈ 6.4762 (นาทีต่อกิโลเมตร)",
+                              "นาทีต่อกิโลเมตร = นาที ÷ กิโลเมตร ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "speed_kmh": (10.5 / (68 / 60), {"run_km", "run_minutes"}, "speed_kmh ≈ 9.2647 (กม./ชม.)",
+                                   "แปลงนาทีเป็นชั่วโมงก่อน (หาร 60) แล้วเอาระยะทางหารด้วยชั่วโมง")},
+               rounded=("pace_rounded", "pace", 6.48, "ปัดทศนิยม 2 ตำแหน่ง")),
+    "2n": dict(old=("c1", "c2", "c3"), given={"price_before_vat": 879, "vat_rate": 0.07},
+               calc={"vat": (879 * 0.07, {"price_before_vat", "vat_rate"}, "vat ≈ 61.53 (ค่า VAT)",
+                             "VAT = ราคาก่อน VAT × อัตรา VAT อ่านโจทย์ว่า 879 กับ 0.07 คืออะไร"),
+                     "total_price": (879 * 1.07, {"price_before_vat"}, "total_price ≈ 940.53 (ราคารวม VAT)",
+                                     "ราคารวม = ราคาก่อน VAT + ค่า VAT")},
+               rounded=("total_rounded", "total_price", 941, "ปัดเป็นจำนวนเต็ม")),
+    "2o": dict(old=("t1", "t2", "t3"), given={"earned": 3420, "work_hours": 36.5},
+               calc={"wage_per_hour": (3420 / 36.5, {"earned", "work_hours"}, "wage_per_hour ≈ 93.6986 (บาทต่อชั่วโมง)",
+                                       "ค่าแรงต่อชั่วโมง = เงินที่ได้ ÷ ชั่วโมงทำงาน ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
+                     "daily_wage": (3420 / 36.5 * 8, {"wage_per_hour"}, "daily_wage ≈ 749.589 (ค่าแรงวันละ 8 ชั่วโมง)",
+                                    "เอาค่าแรงต่อชั่วโมงคูณจำนวนชั่วโมงต่อวัน")},
+               rounded=("wage_rounded", "wage_per_hour", 93.7, "ปัดทศนิยม 2 ตำแหน่ง")),
 }
 
 
@@ -928,6 +947,13 @@ EXTRA = {
            lambda path: check_rename(path, LAB02_SPECS["2k"])),
     "2l": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 11 แลกเงินกลับบ้าน", "lab_11_12_2026/lab02l_exchange.py",
            lambda path: check_rename(path, LAB02_SPECS["2l"])),
+    # ชุดวันที่ 14 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_14_12_2026/
+    "2m": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 12 วิ่งมินิมาราธอน", "lab_14_12_2026/lab02m_running_pace.py",
+           lambda path: check_rename(path, LAB02_SPECS["2m"])),
+    "2n": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 13 ภาษีมูลค่าเพิ่ม", "lab_14_12_2026/lab02n_vat.py",
+           lambda path: check_rename(path, LAB02_SPECS["2n"])),
+    "2o": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 14 งาน part-time", "lab_14_12_2026/lab02o_part_time.py",
+           lambda path: check_rename(path, LAB02_SPECS["2o"])),
 }
 
 

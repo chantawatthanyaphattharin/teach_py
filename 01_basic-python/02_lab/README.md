@@ -442,6 +442,61 @@ after_fee_rounded = round(after_fee)           # 8638
 
 </details>
 
+#### ➕ LAB 02 ชุดวันที่ 14 ธ.ค. 2026 (โฟลเดอร์ `labs/lab_14_12_2026/`)
+
+| ชุด | ไฟล์ | ตั้งชื่อใหม่ | เพิ่ม | ตรวจ |
+|---|---|---|---|---|
+| 02m วิ่งมินิมาราธอน | `lab02m_running_pace.py` | `a1 a2 a3` → `run_minutes` `run_km` `pace` | `speed_kmh` · `pace_rounded` | `python check.py 2m` |
+| 02n ภาษีมูลค่าเพิ่ม | `lab02n_vat.py` | `c1 c2 c3` → `price_before_vat` `vat_rate` `vat` | `total_price` · `total_rounded` | `python check.py 2n` |
+| 02o งาน part-time | `lab02o_part_time.py` | `t1 t2 t3` → `earned` `work_hours` `wage_per_hour` | `daily_wage` · `wage_rounded` | `python check.py 2o` |
+
+ตรวจทั้งสามชุดพร้อมกัน `python check.py 2m 2n 2o` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 02m (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+run_minutes = 68                               # เวลาที่วิ่ง (ตัวตั้ง)
+run_km = 10.5                                  # ระยะทาง (ตัวหาร)
+pace = run_minutes / run_km                    # ≈ 6.4762 นาทีต่อกิโลเมตร
+speed_kmh = run_km / (run_minutes / 60)        # ≈ 9.2647 กม./ชม.
+pace_rounded = round(pace, 2)                  # 6.48
+```
+
+**💡 ทำไม** pace กับความเร็วใช้ตัวเลขชุดเดียวกันแต่หารกลับด้าน: pace = เวลา ÷ ระยะทาง ส่วนความเร็ว = ระยะทาง ÷ เวลา · วงเล็บใน `(run_minutes / 60)` สำคัญ ถ้าไม่ใส่ Python จะหาร `run_km / run_minutes` ก่อนแล้วค่อยหาร 60
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02n (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+price_before_vat = 879                         # ราคาก่อน VAT
+vat_rate = 0.07                                # VAT 7%
+vat = price_before_vat * vat_rate              # ≈ 61.53
+total_price = price_before_vat + vat           # ≈ 940.53 (หรือ price_before_vat * (1 + vat_rate))
+total_rounded = round(total_price)             # 941 (int)
+```
+
+**💡 ทำไม** `print(vat)` ได้ `61.53000000000001` เพราะ `0.07` เก็บใน float ไม่ตรงเป๊ะ (แบบเดียวกับ 02c) · ตอนแสดงเงินจริงจึงต้องปัดเศษหรือจัดรูปแบบก่อนเสมอ
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 02o (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+earned = 3420                                  # เงินที่ได้ (ตัวตั้ง)
+work_hours = 36.5                              # ชั่วโมงทำงาน (ตัวหาร)
+wage_per_hour = earned / work_hours            # ≈ 93.6986
+daily_wage = wage_per_hour * 8                 # ≈ 749.589
+wage_rounded = round(wage_per_hour, 2)         # 93.7
+```
+
+**💡 ทำไม** `round(..., 2)` ได้ `93.7` ไม่ใช่ `93.70` เพราะตัวเลข float ไม่เก็บ 0 ท้ายทศนิยม · ถ้าอยากให้แสดง 2 ตำแหน่งเสมอต้องใช้ format เช่น `"{:.2f}".format(wage_per_hour)` (จะได้เรียนใน LAB 12)
+
+</details>
+
 ---
 
 ## LAB 03 · นักสืบ type() 🟢
@@ -1591,7 +1646,8 @@ print(make_receipt(item, price, qty, member_rate))
 │     ├─ lab01_เพิ่มเติม/   # LAB 01 ชุดฝึกเพิ่ม 01b 01c
 │     ├─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b–02f
 │     ├─ lab_09_12_2026/   # ชุดวันที่ 9 ธ.ค. 2026: LAB 02g–02i และ LAB 04b–04d
-│     └─ lab_11_12_2026/   # ชุดวันที่ 11 ธ.ค. 2026: LAB 02j–02l
-├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ lab_11_12_2026/ (ดูหลังทำเสร็จ)
+│     ├─ lab_11_12_2026/   # ชุดวันที่ 11 ธ.ค. 2026: LAB 02j–02l
+│     └─ lab_14_12_2026/   # ชุดวันที่ 14 ธ.ค. 2026: LAB 02m–02o
+├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ lab_11_12_2026/ lab_14_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```
