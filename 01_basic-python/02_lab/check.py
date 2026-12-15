@@ -664,7 +664,7 @@ def lab13(path):
 
 
 # --------------------------------------------------------------------------
-# ชุดวันที่ 15 ธ.ค. 2026 · ประกาศพารามิเตอร์ แล้วส่งอาร์กิวเมนต์ให้ครบ (LAB 13b–13f)
+# ชุดวันที่ 15 ธ.ค. 2026 · ประกาศฟังก์ชัน + พารามิเตอร์ แล้วเรียกใช้โดยส่งค่า/ตัวแปรให้ถูก (LAB 13b–13f)
 # --------------------------------------------------------------------------
 def param_names(tree, name):
     fn = find_func(tree, name)
@@ -680,25 +680,45 @@ def call_assigned_to(tree, var):
     return found
 
 
+def arg_is(node, want):
+    """want เป็น str = ต้องส่งตัวแปรชื่อนั้น · want เป็นค่าอื่น = ต้องส่งค่านั้นตรง ๆ"""
+    if isinstance(want, str):
+        return isinstance(node, ast.Name) and node.id == want
+    return isinstance(node, ast.Constant) and node.value == want and type(node.value) is type(want)
+
+
+def call_ok(node, fname, want_args):
+    return (node is not None and isinstance(node.func, ast.Name) and node.func.id == fname and not node.keywords
+            and len(node.args) == len(want_args) and all(arg_is(n, w) for n, w in zip(node.args, want_args)))
+
+
 def check_defs(c, ns, tree, defs):
     """ฟังก์ชันต้องมีอยู่ และประกาศพารามิเตอร์ตามชื่อและลำดับที่โจทย์กำหนด"""
     for name, params in defs.items():
         got = param_names(tree, name)
         c.check(callable(ns.get(name)) and got == params,
-                "def {}({}) ประกาศพารามิเตอร์ {} ตัวครบ เรียงถูก".format(name, ", ".join(params), len(params)),
+                "def {}({}) ประกาศพารามิเตอร์ {} ตัว ชื่อและลำดับถูก".format(name, ", ".join(params), len(params)),
                 "ยังไม่มีฟังก์ชัน {}".format(name) if got is None
-                else "ตอนนี้ประกาศไว้ ({}) ต้องเป็น ({})".format(", ".join(got), ", ".join(params)))
+                else "ตอนนี้ประกาศไว้ ({}) โจทย์ให้ประกาศ ({})".format(", ".join(got), ", ".join(params)))
 
 
-def check_call_result(c, ns, tree, var, fname, nargs, exp, hint):
-    """ตัวแปร var ต้องได้จากการเรียก fname ด้วยอาร์กิวเมนต์ครบ nargs ตัว และได้ค่าที่ถูก"""
-    node = call_assigned_to(tree, var)
-    ok_call = (node is not None and isinstance(node.func, ast.Name) and node.func.id == fname
-               and len(node.args) + len(node.keywords) == nargs)
-    c.check(ok_call, "{} ได้จากการเรียก {}(...) ส่งอาร์กิวเมนต์ครบ {} ตัว".format(var, fname, nargs),
-            "เขียน {} = {}(...) อย่าพิมพ์ผลลัพธ์ตรง ๆ".format(var, fname))
+def check_defs_unchanged(c, tree, defs):
+    c.check(all(param_names(tree, k) == v for k, v in defs.items()),
+            "def ทุกตัวไม่ถูกแก้", "โจทย์ให้แก้ตรงที่เรียกฟังก์ชัน ไม่ใช่แก้พารามิเตอร์ใน def")
+
+
+def check_vars(c, ns, values):
+    c.check(lambda: all(ns[k] == v and type(ns[k]) is type(v) for k, v in values.items()),
+            "ประกาศตัวแปร " + " · ".join("{} = {!r}".format(k, v) for k, v in values.items()),
+            "ประกาศตัวแปรตามชื่อและค่าที่โจทย์บอก ก่อนบรรทัดที่เรียกฟังก์ชัน")
+
+
+def check_call(c, ns, tree, var, fname, want_args, exp, how, hint):
+    """var ต้องได้จากการเรียก fname โดยส่งค่า/ตัวแปรตาม want_args (ครบและเรียงถูก) และได้ค่า exp"""
+    c.check(call_ok(call_assigned_to(tree, var), fname, want_args),
+            "{} = {}(...) {} ครบ {} ตัว".format(var, fname, how, len(want_args)), hint)
     same = (lambda v: close(v, exp)) if isinstance(exp, float) else (lambda v: v == exp)
-    c.check(lambda: same(ns[var]), "{} = {!r}".format(var, exp), hint)
+    c.check(lambda: same(ns[var]), "{} ได้ {!r}".format(var, exp), hint)
 
 
 def check_no_print(c, ns, cases):
@@ -707,27 +727,40 @@ def check_no_print(c, ns, cases):
             "ฟังก์ชันใช้ return ไม่ print ข้างใน", "ย้าย print ออกมาไว้ในโปรแกรมหลัก ในฟังก์ชันใช้ return")
 
 
+def exact(got, exp):
+    return type(got) is type(exp) and (close(got, exp) if isinstance(exp, float) else got == exp)
+
+
+LAB13B_ANSWERS = {"square(side) → n ได้ค่า": 12, "make_tag(subject) → word ได้ค่า": "Python"}
+
+
 def lab13b(path):
     c = Checker()
     run = run_file(path)
     if not must_run(c, run):
         return c
     ns, tree = run.ns, tree_of(path)
-    check_defs(c, ns, tree, {"double": ["n"], "to_kelvin": ["celsius"], "make_tag": ["word"]})
-    c.check(lambda: call(ns["double"], 21)[0] == 42 and call(ns["double"], -4)[0] == -8,
-            "double(21) → 42", "ต้อง return ค่า ไม่ใช่ print")
-    c.check(lambda: close(call(ns["to_kelvin"], 25)[0], 298.15) and close(call(ns["to_kelvin"], -273.15)[0], 0),
-            "to_kelvin(25) → 298.15", "เคลวิน = เซลเซียส + 273.15")
+    check_defs(c, ns, tree, {"square": ["n"], "make_tag": ["word"]})
+    c.check(lambda: call(ns["square"], 4)[0] == 16 and call(ns["square"], -3)[0] == 9,
+            "square(4) → 16", "คืนค่า n คูณ n ด้วย return")
     c.check(lambda: call(ns["make_tag"], "python")[0] == "#python", "make_tag(\"python\") → \"#python\"",
             "ต่อข้อความด้วย + เอา \"#\" ไว้ข้างหน้า")
-    check_no_print(c, ns, [("double", (1,)), ("to_kelvin", (0,)), ("make_tag", ("x",))])
-    check_call_result(c, ns, tree, "answer", "double", 1, 100, "ส่ง 50 เข้าไปใน double")
-    check_call_result(c, ns, tree, "room", "to_kelvin", 1, 303.15, "ส่ง 30 เข้าไปใน to_kelvin")
-    check_call_result(c, ns, tree, "hashtag", "make_tag", 1, "#CMU", "ส่ง \"CMU\" เข้าไปใน make_tag")
-    shown = run.out.split()
-    c.check(all(s in shown for s in ("100", "#CMU")) and any(s.startswith("303.15") for s in shown),
-            "print answer, room, hashtag ออกมา", "print(answer, room, hashtag)")
+    check_no_print(c, ns, [("square", (2,)), ("make_tag", ("x",))])
+    check_call(c, ns, tree, "a", "square", [7], 49, "ส่งค่า", "ส่งเลข 7 เข้าไปในวงเล็บตรง ๆ")
+    check_vars(c, ns, {"side": 12, "subject": "Python"})
+    check_call(c, ns, tree, "b", "square", ["side"], 144, "ส่งตัวแปร", "ส่งชื่อตัวแปร side เข้าไป ไม่ใช่พิมพ์ 12")
+    check_call(c, ns, tree, "tag", "make_tag", ["subject"], "#Python", "ส่งตัวแปร",
+               "ส่งชื่อตัวแปร subject เข้าไป ไม่ใช่พิมพ์ \"Python\"")
+    c.check(all(s in run.out.split() for s in ("49", "144", "#Python")), "print a, b, tag ออกมา")
+    check_answers(c, ns, tree, LAB13B_ANSWERS, "ตอนเรียก ค่าในตัวแปรที่ส่งเข้าไปจะถูกใส่ลงในพารามิเตอร์",
+                  compare=exact)
     return c
+
+
+LAB13C_ANSWERS = {"rectangle_area(room_width, room_length) → width ได้ค่า": 5,
+                  "rectangle_area(room_width, room_length) → height ได้ค่า": 3.2,
+                  "full_name(first_name, last_name) → last ได้ค่า": "Suksai",
+                  "total_price(book_price, books, 35) → shipping ได้ค่า": 35}
 
 
 def lab13c(path):
@@ -744,40 +777,51 @@ def lab13c(path):
     c.check(lambda: call(ns["total_price"], 120, 3, 40)[0] == 400, "total_price(120, 3, 40) → 400",
             "ราคา × จำนวน แล้วค่อยบวกค่าส่ง")
     check_no_print(c, ns, [("rectangle_area", (1, 1)), ("full_name", ("a", "b")), ("total_price", (1, 1, 1))])
-    check_call_result(c, ns, tree, "floor", "rectangle_area", 2, 16.0, "กว้าง 5 ยาว 3.2")
-    check_call_result(c, ns, tree, "student", "full_name", 2, "Malee Suksai", "ส่งชื่อก่อน แล้วค่อยนามสกุล")
-    check_call_result(c, ns, tree, "bill", "total_price", 3, 391, "ส่งตามลำดับ ราคา จำนวน ค่าส่ง")
-    c.check(all(s in run.out for s in ("16.0", "Malee Suksai", "391")), "print floor, student, bill ออกมา")
+    check_vars(c, ns, {"room_width": 5, "room_length": 3.2, "first_name": "Malee", "last_name": "Suksai",
+                       "book_price": 89, "books": 4})
+    check_call(c, ns, tree, "area", "rectangle_area", ["room_width", "room_length"], 16.0, "ส่งตัวแปร",
+               "ส่งตัวแปร room_width และ room_length ตามลำดับพารามิเตอร์ width, height")
+    check_call(c, ns, tree, "name", "full_name", ["first_name", "last_name"], "Malee Suksai", "ส่งตัวแปร",
+               "ส่งตัวแปร first_name และ last_name ตามลำดับพารามิเตอร์ first, last")
+    check_call(c, ns, tree, "bill", "total_price", ["book_price", "books", 35], 391, "ส่งตัวแปร 2 ตัว + ค่า 1 ค่า",
+               "ส่ง book_price, books แล้วตามด้วยค่าส่งเป็นตัวเลข")
+    c.check(all(s in run.out for s in ("16.0", "Malee Suksai", "391")), "print area, name, bill ออกมา")
+    check_answers(c, ns, tree, LAB13C_ANSWERS, "ตัวที่ 1 ที่ส่ง → พารามิเตอร์ตัวที่ 1 ตัวที่ 2 → ตัวที่ 2 ...",
+                  compare=exact)
     return c
 
 
-LAB13D_ANSWERS = {"rectangle_area(3, 4)": "ok", "rectangle_area(3)": "missing", "rectangle_area(3, 4, 5)": "too_many",
-                  "greet('Andy')": "missing", "greet('Andy', 'Hi')": "ok", "total_price(100, 2)": "missing",
-                  "total_price(100, 2, 50, 10)": "too_many"}
-LAB13_FIXED_DEFS = {"rectangle_area": ["width", "height"], "greet": ["name", "greeting"],
-                    "total_price": ["price", "qty", "shipping"]}
+LAB13D_ANSWERS = {"total_price(item_price, amount, fee)": "ok", "total_price(item_price, amount)": "missing",
+                  "total_price(item_price, amount, fee, 20)": "too_many", "greet(customer)": "missing",
+                  "greet(customer, word)": "ok", "greet()": "missing"}
+LAB13D_DEFS = {"total_price": ["price", "qty", "shipping"], "greet": ["name", "greeting"]}
+LAB13D_VARS = {"item_price": 150, "amount": 2, "fee": 40, "customer": "Somsri", "word": "Sawasdee"}
 
 
 def lab13d(path):
     c = Checker()
     run = run_file(path)
-    if not must_run(c, run, "อ่าน TypeError ว่าฟังก์ชันไหน ขาดหรือเกินกี่ตัว แล้วแก้ตรงที่เรียก (ห้ามแก้ def)"):
+    if not must_run(c, run, "อ่าน TypeError ว่าฟังก์ชันไหน ขาดหรือเกิน แล้วแก้ตรงที่เรียก (ห้ามแก้ def)"):
         return c
     ns, tree = run.ns, tree_of(path)
     check_answers(c, ns, tree, LAB13D_ANSWERS,
                   "นับพารามิเตอร์ใน def แล้วเทียบกับจำนวนค่าที่ส่ง: เท่ากัน น้อยกว่า หรือมากกว่า",
                   compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
-    c.check(all(param_names(tree, k) == v for k, v in LAB13_FIXED_DEFS.items()),
-            "def ทั้ง 3 ตัวไม่ถูกแก้", "โจทย์ให้แก้ตรงที่เรียกใช้ ไม่ใช่แก้ def")
-    check_call_result(c, ns, tree, "area", "rectangle_area", 2, 24, "กว้าง 6 ยาว 4")
-    check_call_result(c, ns, tree, "message", "greet", 2, "Sawasdee, Somsri!",
-                      "ดูลำดับพารามิเตอร์ใน def greet ว่าตัวไหนมาก่อน")
-    check_call_result(c, ns, tree, "bill", "total_price", 3, 340, "ไม่มีค่าอื่นนอกจากราคา จำนวน และค่าส่ง")
+    check_defs_unchanged(c, tree, LAB13D_DEFS)
+    check_vars(c, ns, LAB13D_VARS)
+    check_call(c, ns, tree, "bill", "total_price", ["item_price", "amount", "fee"], 340, "ส่งตัวแปร",
+               "total_price ประกาศพารามิเตอร์ไว้ 3 ตัว ตอนนี้ส่งไปกี่ตัว ใช้ตัวแปรที่ประกาศไว้")
+    check_call(c, ns, tree, "message", "greet", ["customer", "word"], "Sawasdee, Somsri!", "ส่งตัวแปร",
+               "greet ประกาศพารามิเตอร์ไว้ 2 ตัว ดูลำดับใน def ว่าตัวไหนมาก่อน")
+    check_call(c, ns, tree, "bill2", "total_price", ["item_price", 3, "fee"], 490, "ส่งตัวแปรกับค่า",
+               "ส่งเกินมา 1 ตัว · ราคา จำนวน 3 ชิ้น ค่าส่ง")
     return c
 
 
-LAB13E_ANSWERS = {"divide(100, 4)": 25.0, "divide(4, 100)": 0.04, "power(2, 5)": 32, "power(5, 2)": 25}
+LAB13E_ANSWERS = {"divide(friends, food_bill) → total ได้ค่า": 5, "divide(friends, food_bill) → people ได้ค่า": 1200,
+                  "power(times, number) → base ได้ค่า": 4, "power(times, number) → exponent ได้ค่า": 3}
 LAB13E_DEFS = {"divide": ["total", "people"], "power": ["base", "exponent"], "introduce": ["name", "faculty"]}
+LAB13E_VARS = {"food_bill": 1200, "friends": 5, "number": 3, "times": 4, "student": "Nok", "major": "Engineering"}
 
 
 def lab13e(path):
@@ -787,15 +831,20 @@ def lab13e(path):
         return c
     ns, tree = run.ns, tree_of(path)
     check_answers(c, ns, tree, LAB13E_ANSWERS,
-                  "จับคู่อาร์กิวเมนต์กับพารามิเตอร์ทีละตำแหน่ง · / ได้ float เสมอ ส่วน ** ของ int ได้ int",
-                  compare=lambda got, exp: type(got) is type(exp) and close(got, exp))
-    c.check(all(param_names(tree, k) == v for k, v in LAB13E_DEFS.items()),
-            "def ทั้ง 3 ตัวไม่ถูกแก้", "โจทย์ให้แก้ตรงที่เรียกใช้ ไม่ใช่สลับพารามิเตอร์ใน def")
-    check_call_result(c, ns, tree, "share", "divide", 2, 240.0, "ดูใน def ว่า total มาก่อนหรือ people มาก่อน")
-    check_call_result(c, ns, tree, "big", "power", 2, 81, "ตัวแรกคือฐาน ตัวที่สองคือเลขชี้กำลัง")
-    check_call_result(c, ns, tree, "intro", "introduce", 2, "Nok studies in Engineering",
-                      "ดูใน def ว่า name มาก่อนหรือ faculty มาก่อน")
+                  "จับคู่ทีละตำแหน่ง: ตัวแรกในวงเล็บตอนเรียก → พารามิเตอร์ตัวแรกใน def",
+                  compare=exact)
+    check_defs_unchanged(c, tree, LAB13E_DEFS)
+    check_vars(c, ns, LAB13E_VARS)
+    check_call(c, ns, tree, "share", "divide", ["food_bill", "friends"], 240.0, "ส่งตัวแปรตรงลำดับ",
+               "ดูใน def divide ว่าพารามิเตอร์ตัวแรกคือ total หรือ people")
+    check_call(c, ns, tree, "big", "power", ["number", "times"], 81, "ส่งตัวแปรตรงลำดับ",
+               "ดูใน def power ว่าตัวแรกคือฐานหรือเลขชี้กำลัง")
+    check_call(c, ns, tree, "intro", "introduce", ["student", "major"], "Nok studies in Engineering",
+               "ส่งตัวแปรตรงลำดับ", "ดูใน def introduce ว่าตัวแรกคือ name หรือ faculty")
     return c
+
+
+LAB13F_ANSWERS = {"km_per_liter ได้ค่าจากตัวแปร": "efficiency", "people ได้ค่าจากตัวแปร": "friends"}
 
 
 def lab13f(path):
@@ -813,18 +862,15 @@ def lab13f(path):
             and close(call(ns["trip_cost_per_person"], 100, 8, 40, 4)[0], 125.0),
             "trip_cost_per_person(420, 14, 33.5, 3) → 335.0", "ลิตร × ราคาต่อลิตร แล้วหารจำนวนคน")
     check_no_print(c, ns, [("fuel_needed", (10, 2)), ("trip_cost_per_person", (10, 2, 3, 1))])
-
-    def inner_call_ok():
-        fn = find_func(tree, "trip_cost_per_person")
-        return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "fuel_needed"
-                   and len(n.args) + len(n.keywords) == 2 for n in ast.walk(fn))
-    c.check(inner_call_ok, "trip_cost_per_person เรียก fuel_needed ข้างใน ส่งอาร์กิวเมนต์ครบ 2 ตัว",
-            "ส่งพารามิเตอร์ distance_km และ km_per_liter ต่อให้ fuel_needed")
+    c.check(lambda: any(isinstance(n, ast.Call) and call_ok(n, "fuel_needed", ["distance_km", "km_per_liter"])
+                        for n in ast.walk(find_func(tree, "trip_cost_per_person"))),
+            "trip_cost_per_person เรียก fuel_needed ข้างใน ส่งพารามิเตอร์ต่อครบ 2 ตัว",
+            "ส่งพารามิเตอร์ distance_km และ km_per_liter ของตัวเองต่อให้ fuel_needed")
     c.check(len(run.prompts) == 4, "⌨️ รับค่า 4 ค่าด้วย input()", "ระยะทาง กม./ลิตร ราคาน้ำมัน จำนวนคน")
-    node = call_assigned_to(tree, "cost")
-    c.check(node is not None and isinstance(node.func, ast.Name) and node.func.id == "trip_cost_per_person"
-            and len(node.args) + len(node.keywords) == 4,
-            "cost ได้จากการเรียก trip_cost_per_person(...) ส่งอาร์กิวเมนต์ครบ 4 ตัว")
+    check_vars(c, ns, {"distance": 420.0, "efficiency": 14.0, "price": 33.5, "friends": 3})
+    c.check(call_ok(call_assigned_to(tree, "cost"), "trip_cost_per_person", ["distance", "efficiency", "price", "friends"]),
+            "cost = trip_cost_per_person(...) ส่งตัวแปรครบ 4 ตัว ตรงลำดับพารามิเตอร์",
+            "ส่งตัวแปรที่เก็บค่าจาก input() เรียงให้ตรงกับพารามิเตอร์ใน def")
     for inputs, exp in cases:
         r = run if inputs == cases[0][0] else run_file(path, inputs)
         if r.error is not None:
@@ -833,6 +879,8 @@ def lab13f(path):
         line = "Cost per person: {}".format(round(exp, 2))
         c.check(line in r.lines, "⌨️ ป้อน {} → เห็นบรรทัด \"{}\"".format(inputs, line),
                 "print(\"Cost per person:\", round(cost, 2))")
+    check_answers(c, ns, tree, LAB13F_ANSWERS, "ดูว่าตัวแปรที่ส่งอยู่ตำแหน่งเดียวกับพารามิเตอร์ตัวนั้น",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip() == exp)
     return c
 
 
@@ -1163,12 +1211,12 @@ EXTRA = {
            lambda path: check_rename(path, LAB02_SPECS["2n"])),
     "2o": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 14 งาน part-time", "lab_14_12_2026/lab02o_part_time.py",
            lambda path: check_rename(path, LAB02_SPECS["2o"])),
-    # ชุดวันที่ 15 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_15_12_2026/ (ประกาศพารามิเตอร์ + ส่งอาร์กิวเมนต์ให้ครบ)
-    "13b": (MID, "ฟังก์ชันที่มีพารามิเตอร์ 1 ตัว", "lab_15_12_2026/lab13b_one_param.py", lab13b),
-    "13c": (MID, "ฟังก์ชันที่มีหลายพารามิเตอร์", "lab_15_12_2026/lab13c_many_params.py", lab13c),
-    "13d": (MID, "ส่งอาร์กิวเมนต์ให้ครบ ไม่ขาด ไม่เกิน", "lab_15_12_2026/lab13d_missing_args.py", lab13d),
-    "13e": (MID, "ลำดับของอาร์กิวเมนต์สำคัญ", "lab_15_12_2026/lab13e_arg_order.py", lab13e),
-    "13f": (MID, "รวมทุกอย่าง ค่าน้ำมันไปเที่ยวหารกัน", "lab_15_12_2026/lab13f_trip_cost.py", lab13f),
+    # ชุดวันที่ 15 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_15_12_2026/ (ประกาศพารามิเตอร์ + เรียกใช้โดยส่งค่า/ตัวแปรให้ถูก)
+    "13b": (MID, "ส่งค่า หรือส่งตัวแปร เข้าไปในฟังก์ชัน", "lab_15_12_2026/lab13b_value_or_variable.py", lab13b),
+    "13c": (MID, "หลายพารามิเตอร์ ส่งหลายตัวแปร", "lab_15_12_2026/lab13c_many_variables.py", lab13c),
+    "13d": (MID, "ส่งให้ครบตามพารามิเตอร์ ไม่ขาด ไม่เกิน", "lab_15_12_2026/lab13d_count_arguments.py", lab13d),
+    "13e": (MID, "ส่งตัวแปรให้ตรงลำดับพารามิเตอร์", "lab_15_12_2026/lab13e_argument_order.py", lab13e),
+    "13f": (MID, "รวมทุกอย่าง รับค่า เก็บตัวแปร ส่งเข้าฟังก์ชัน", "lab_15_12_2026/lab13f_trip_cost.py", lab13f),
 }
 
 

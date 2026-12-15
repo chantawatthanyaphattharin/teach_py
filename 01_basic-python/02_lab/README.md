@@ -1107,40 +1107,50 @@ result = square(5)                  # 25
 
 </details>
 
-### ➕ LAB 13 ชุดวันที่ 15 ธ.ค. 2026 · ประกาศพารามิเตอร์ แล้วส่งอาร์กิวเมนต์ให้ครบ (โฟลเดอร์ `labs/lab_15_12_2026/`)
+### ➕ LAB 13 ชุดวันที่ 15 ธ.ค. 2026 · ประกาศฟังก์ชัน แล้วเรียกใช้โดยส่งค่าหรือตัวแปรให้ตรงกับพารามิเตอร์ (โฟลเดอร์ `labs/lab_15_12_2026/`)
 
-🎯 พารามิเตอร์ = ชื่อในวงเล็บตอน `def` · อาร์กิวเมนต์ = ค่าที่ส่งตอนเรียก · ประกาศไว้กี่ตัวต้องส่งให้ครบเท่านั้น และจับคู่กันตามตำแหน่ง · 📄 PDF หน้า 40–59 · 📖 T8
+🎯 เขียนฟังก์ชันที่ประกาศพารามิเตอร์ · ประกาศตัวแปร · เรียกใช้ฟังก์ชันโดยส่ง**ค่า**หรือ**ตัวแปร**เข้าไป ให้**ครบ**และ**ตรงลำดับ**กับพารามิเตอร์ที่ประกาศไว้ · 📄 PDF หน้า 40–59 · 📖 T8
+
+```python
+def greet(name):          # ประกาศฟังก์ชัน name คือพารามิเตอร์ (ช่องรับค่า)
+    return "Hi " + name
+
+a = greet("Ploy")         # ส่งค่าเข้าไปตรง ๆ       → name ได้ "Ploy"
+friend = "Bank"           # ประกาศตัวแปรก่อน
+b = greet(friend)         # ส่งตัวแปรเข้าไป          → name ได้ค่าใน friend คือ "Bank"
+```
 
 | ข้อ | ไฟล์ | ฝึกอะไร | ตรวจ |
 |---|---|---|---|
-| 13b | `lab13b_one_param.py` | เขียน `double(n)` `to_kelvin(celsius)` `make_tag(word)` แล้วเรียกใช้ส่ง 1 ค่า | `python check.py 13b` |
-| 13c | `lab13c_many_params.py` | ประกาศเอง `rectangle_area(width, height)` `full_name(first, last)` `total_price(price, qty, shipping)` แล้วเรียกใช้ส่งครบ | `python check.py 13c` |
-| 13d | `lab13d_missing_args.py` | ทายว่าส่งขาด/เกิน/พอดี แล้วแก้การเรียกที่พังด้วย TypeError (ห้ามแก้ `def`) | `python check.py 13d` |
-| 13e | `lab13e_arg_order.py` | ทายผลเมื่อสลับลำดับ แล้วแก้การเรียกที่ผลผิดเงียบ ๆ (ห้ามแก้ `def`) | `python check.py 13e` |
-| 13f | `lab13f_trip_cost.py` | ฟังก์ชัน 4 พารามิเตอร์ที่เรียกฟังก์ชันอื่นข้างใน + รับค่า 4 ค่าด้วย `input()` | `python check.py 13f` |
+| 13b | `lab13b_value_or_variable.py` | เขียน `square(n)` `make_tag(word)` แล้วเรียกแบบส่งค่า `7` และแบบส่งตัวแปร `side` `subject` | `python check.py 13b` |
+| 13c | `lab13c_many_variables.py` | ประกาศ `def` ที่มี 2–3 พารามิเตอร์ ประกาศตัวแปร แล้วส่งตัวแปรหลายตัว (และผสมกับค่า) เข้าไป | `python check.py 13c` |
+| 13d | `lab13d_count_arguments.py` | ทายว่าส่งขาด/เกิน/พอดี แล้วแก้การเรียกที่พังด้วย TypeError ให้ส่งตัวแปรครบตามพารามิเตอร์ | `python check.py 13d` |
+| 13e | `lab13e_argument_order.py` | ทายว่าพารามิเตอร์ได้ค่าจากตัวแปรไหนเมื่อส่งสลับลำดับ แล้วแก้ให้ส่งตัวแปรตรงลำดับ | `python check.py 13e` |
+| 13f | `lab13f_trip_cost.py` | รับค่า 4 ค่าด้วย `input()` เก็บในตัวแปร แล้วส่งตัวแปรทั้ง 4 เข้าฟังก์ชัน 4 พารามิเตอร์ | `python check.py 13f` |
 
-ตรวจทั้ง 5 ข้อพร้อมกัน `python check.py 13b 13c 13d 13e 13f` (ไม่นับรวมใน `python check.py all`) · ตัวตรวจเช็กทั้งค่าที่ได้ และเช็กว่าค่านั้นมาจากการเรียกฟังก์ชันที่ส่งอาร์กิวเมนต์ครบจริง พิมพ์ผลลัพธ์ตรง ๆ จะไม่ผ่าน
+ทุกข้อมี `ANSWERS` ให้ทายว่า "ตอนเรียก พารามิเตอร์ข้างในได้ค่าอะไร" เพื่อฝึกไล่ค่าจากตัวแปรที่ส่งเข้าไป · ตรวจทั้ง 5 ข้อพร้อมกัน `python check.py 13b 13c 13d 13e 13f` (ไม่นับรวมใน `python check.py all`) · ตัวตรวจเช็กว่าส่ง**ตัวแปร**หรือ**ค่า**ตามที่โจทย์สั่งจริง ครบและเรียงถูก ถ้าพิมพ์ตัวเลขแทนตัวแปร หรือพิมพ์ผลลัพธ์ตรง ๆ จะไม่ผ่าน
 
 <details>
 <summary>✅ เฉลยข้อ 13b (ทำเองก่อนแล้วค่อยเปิด)</summary>
 
 ```python
-def double(n):                 # n คือพารามิเตอร์
-    return n * 2
-
-def to_kelvin(celsius):
-    return celsius + 273.15
+def square(n):                 # n คือพารามิเตอร์
+    return n * n
 
 def make_tag(word):
     return "#" + word
 
-answer = double(50)            # 50 คืออาร์กิวเมนต์ → n = 50 → 100
-room = to_kelvin(30)           # ≈ 303.15
-hashtag = make_tag("CMU")      # "#CMU"
-print(answer, room, hashtag)
+a = square(7)                  # ส่งค่า 7 → n = 7 → 49
+side = 12
+b = square(side)               # ส่งตัวแปร side → n = 12 → 144
+subject = "Python"
+tag = make_tag(subject)        # ส่งตัวแปร subject → word = "Python" → "#Python"
+print(a, b, tag)
 ```
 
-**💡 ทำไม** ตอนเรียก `double(50)` Python เอา 50 ไปใส่ในพารามิเตอร์ `n` แล้วรันโค้ดในฟังก์ชัน · ประกาศ 1 ตัวก็ส่ง 1 ค่า
+`ANSWERS`: `"square(side) → n ได้ค่า": 12` · `"make_tag(subject) → word ได้ค่า": "Python"`
+
+**💡 ทำไม** ตอนเรียก Python เอา**ค่า**ในตัวแปรไปใส่ในพารามิเตอร์ ชื่อตัวแปรข้างนอก (`side`) จึงไม่ต้องเหมือนชื่อพารามิเตอร์ (`n`)
 
 </details>
 
@@ -1157,42 +1167,53 @@ def full_name(first, last):
 def total_price(price, qty, shipping):
     return price * qty + shipping
 
-floor = rectangle_area(5, 3.2)          # width=5, height=3.2 → 16.0
-student = full_name("Malee", "Suksai")  # first="Malee", last="Suksai"
-bill = total_price(89, 4, 35)           # price=89, qty=4, shipping=35 → 391
+room_width = 5
+room_length = 3.2
+area = rectangle_area(room_width, room_length)   # width = 5, height = 3.2 → 16.0
+
+first_name = "Malee"
+last_name = "Suksai"
+name = full_name(first_name, last_name)          # first = "Malee", last = "Suksai"
+
+book_price = 89
+books = 4
+bill = total_price(book_price, books, 35)        # ตัวแปร 2 ตัว + ค่า 1 ค่า = ครบ 3 → 391
+print(area, name, bill)
 ```
 
-**💡 ทำไม** พารามิเตอร์คั่นด้วย `,` · อาร์กิวเมนต์ตัวที่ 1 ไปพารามิเตอร์ตัวที่ 1 ตัวที่ 2 ไปตัวที่ 2 ไปเรื่อย ๆ
+`ANSWERS`: width ได้ `5` · height ได้ `3.2` · last ได้ `"Suksai"` · shipping ได้ `35`
+
+**💡 ทำไม** ตัวที่ 1 ที่ส่ง → พารามิเตอร์ตัวที่ 1 ตัวที่ 2 → ตัวที่ 2 · จะส่งตัวแปรหรือส่งค่าก็ได้ ผสมกันก็ได้ ขอแค่ครบและเรียงถูก
 
 </details>
 
 <details>
 <summary>✅ เฉลยข้อ 13d (ทำเองก่อนแล้วค่อยเปิด)</summary>
 
-`ANSWERS`: `"rectangle_area(3, 4)": "ok"` · `"rectangle_area(3)": "missing"` · `"rectangle_area(3, 4, 5)": "too_many"` · `"greet('Andy')": "missing"` · `"greet('Andy', 'Hi')": "ok"` · `"total_price(100, 2)": "missing"` · `"total_price(100, 2, 50, 10)": "too_many"`
+`ANSWERS`: `"total_price(item_price, amount, fee)": "ok"` · `"total_price(item_price, amount)": "missing"` · `"total_price(item_price, amount, fee, 20)": "too_many"` · `"greet(customer)": "missing"` · `"greet(customer, word)": "ok"` · `"greet()": "missing"`
 
 ```python
-area = rectangle_area(6, 4)              # เติม height → 24
-message = greet("Somsri", "Sawasdee")    # name ก่อน greeting → "Sawasdee, Somsri!"
-bill = total_price(150, 2, 40)           # ตัดค่าที่เกินออก → 340
+bill = total_price(item_price, amount, fee)     # เติม fee → 340
+message = greet(customer, word)                 # เติม word → "Sawasdee, Somsri!"
+bill2 = total_price(item_price, 3, fee)         # ตัดตัวที่เกินออก → 490
 ```
 
-**💡 ทำไม** ส่งขาดได้ `TypeError: rectangle_area() missing 1 required positional argument: 'height'` · ส่งเกินได้ `TypeError: total_price() takes 3 positional arguments but 4 were given` · ข้อความ error บอกชื่อพารามิเตอร์ที่ขาดให้แล้ว · ต้องแก้ที่การเรียก ไม่ใช่ไปแก้ `def` ให้รับค่าเพิ่ม
+**💡 ทำไม** ส่งขาดได้ `TypeError: total_price() missing 1 required positional argument: 'shipping'` · ส่งเกินได้ `TypeError: total_price() takes 3 positional arguments but 4 were given` · ข้อความ error บอกชื่อพารามิเตอร์ที่ขาดให้แล้ว · ต้องแก้ที่การเรียก ไม่ใช่ไปแก้ `def`
 
 </details>
 
 <details>
 <summary>✅ เฉลยข้อ 13e (ทำเองก่อนแล้วค่อยเปิด)</summary>
 
-`ANSWERS`: `"divide(100, 4)": 25.0` · `"divide(4, 100)": 0.04` · `"power(2, 5)": 32` · `"power(5, 2)": 25`
+`ANSWERS`: `divide(friends, food_bill)` → total ได้ `5` people ได้ `1200` · `power(times, number)` → base ได้ `4` exponent ได้ `3`
 
 ```python
-share = divide(1200, 5)                  # total ก่อน แล้วค่อย people → 240.0
-big = power(3, 4)                        # base=3, exponent=4 → 81
-intro = introduce("Nok", "Engineering")  # name ก่อน แล้วค่อย faculty
+share = divide(food_bill, friends)       # total ← food_bill, people ← friends → 240.0
+big = power(number, times)               # base ← number, exponent ← times → 81
+intro = introduce(student, major)        # name ← student, faculty ← major
 ```
 
-**💡 ทำไม** Python จับคู่ตาม**ตำแหน่ง** ไม่ได้ดูความหมาย สลับลำดับจึงไม่ error แต่ได้ผลผิดเงียบ ๆ · วิธีกันพลาด: ดูลำดับพารามิเตอร์ใน `def` ทุกครั้ง (หรือใช้ keyword argument ซึ่งจะได้เรียนใน LAB 15)
+**💡 ทำไม** Python จับคู่ตาม**ตำแหน่ง** ไม่ได้ดูชื่อตัวแปร สลับลำดับจึงไม่ error แต่ได้ผลผิดเงียบ ๆ · วิธีกันพลาด: ดูลำดับพารามิเตอร์ใน `def` ทุกครั้งก่อนเรียก (หรือใช้ keyword argument ใน LAB 15)
 
 </details>
 
@@ -1204,7 +1225,7 @@ def fuel_needed(distance_km, km_per_liter):
     return distance_km / km_per_liter
 
 def trip_cost_per_person(distance_km, km_per_liter, fuel_price, people):
-    liters = fuel_needed(distance_km, km_per_liter)   # ส่งต่อให้ครบ 2 ตัว
+    liters = fuel_needed(distance_km, km_per_liter)   # ส่งพารามิเตอร์ของตัวเองต่อให้ครบ 2 ตัว
     return liters * fuel_price / people
 
 distance = float(input("distance (km): "))
@@ -1216,7 +1237,9 @@ cost = trip_cost_per_person(distance, efficiency, price, friends)
 print("Cost per person:", round(cost, 2))
 ```
 
-**💡 ทำไม** ชื่อตัวแปรที่ส่งเข้าไป (`efficiency`) ไม่จำเป็นต้องตรงกับชื่อพารามิเตอร์ (`km_per_liter`) เพราะ Python จับคู่ตามตำแหน่ง · ฟังก์ชันเรียกฟังก์ชันอื่นได้ โดยส่งพารามิเตอร์ของตัวเองต่อเป็นอาร์กิวเมนต์
+`ANSWERS`: `"km_per_liter ได้ค่าจากตัวแปร": "efficiency"` · `"people ได้ค่าจากตัวแปร": "friends"`
+
+**💡 ทำไม** ค่าที่รับจาก `input()` เก็บในตัวแปรก่อน แล้วส่งตัวแปรเข้าฟังก์ชันตามลำดับพารามิเตอร์ · ฟังก์ชันเรียกฟังก์ชันอื่นได้ โดยส่งพารามิเตอร์ของตัวเองต่อเป็นอาร์กิวเมนต์
 
 </details>
 
@@ -1763,7 +1786,7 @@ print(make_receipt(item, price, qty, member_rate))
 │     ├─ lab_09_12_2026/   # ชุดวันที่ 9 ธ.ค. 2026: LAB 02g–02i และ LAB 04b–04d
 │     ├─ lab_11_12_2026/   # ชุดวันที่ 11 ธ.ค. 2026: LAB 02j–02l
 │     ├─ lab_14_12_2026/   # ชุดวันที่ 14 ธ.ค. 2026: LAB 02m–02o
-│     └─ lab_15_12_2026/   # ชุดวันที่ 15 ธ.ค. 2026: LAB 13b–13f ฟังก์ชันและพารามิเตอร์
+│     └─ lab_15_12_2026/   # ชุดวันที่ 15 ธ.ค. 2026: LAB 13b–13f ประกาศฟังก์ชัน + ส่งค่า/ตัวแปรเข้าไป
 ├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ lab_11_12_2026/ lab_14_12_2026/ lab_15_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```
