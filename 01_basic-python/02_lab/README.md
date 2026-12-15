@@ -395,20 +395,22 @@ months_rounded = round(months)                 # 9 (int)
 | 02k ราคามังคุด | `lab02k_fruit_price.py` | `v1 v2 v3` → `total_price` `weight_kg` `price_per_kg` | `price_per_100g` · `price_per_kg_rounded` | `python check.py 2k` |
 | 02l แลกเงินกลับบ้าน | `lab02l_exchange.py` | `x1 x2 x3` → `usd` `baht_per_usd` `baht` | `after_fee` · `after_fee_rounded` | `python check.py 2l` |
 
+⌨️ ทั้งสามชุดมีข้อ 4 เพิ่ม: เปลี่ยน 2 บรรทัดแรกให้**รับค่าทางแป้นพิมพ์ด้วย `input()`** ตามลำดับเดิมในโค้ด (ทบทวน LAB 04 ว่า `input()` ให้ `str` เสมอ) ตัวตรวจป้อนค่าเดิมก่อน แล้วลองป้อนค่าชุดใหม่ เพื่อดูว่าผลคำนวณเปลี่ยนตามจริง
+
 ตรวจทั้งสามชุดพร้อมกัน `python check.py 2j 2k 2l` (ไม่นับรวมใน `python check.py all`)
 
 <details>
 <summary>✅ เฉลยชุด 02j (ทำเองก่อนแล้วค่อยเปิด)</summary>
 
 ```python
-file_mb = 1536                                 # ขนาดไฟล์ (ตัวตั้ง)
-mb_per_sec = 12.5                              # ความเร็ว (ตัวหาร)
+file_mb = float(input("file size (MB): "))     # ขนาดไฟล์ (ตัวตั้ง) · ป้อน 1536
+mb_per_sec = float(input("speed (MB/s): "))    # ความเร็ว (ตัวหาร) · ป้อน 12.5
 seconds = file_mb / mb_per_sec                 # 122.88
 minutes = seconds / 60                         # ≈ 2.048
 seconds_rounded = round(seconds)               # 123 (int)
 ```
 
-**💡 ทำไม** หน่วย "MB ต่อวินาที" บอกว่า MB ÷ ความเร็ว = วินาที · ชื่อตัวแปรที่มีหน่วยติดมา (`_mb` `_per_sec`) ช่วยกันใส่ผิดหน่วย
+**💡 ทำไม** หน่วย "MB ต่อวินาที" บอกว่า MB ÷ ความเร็ว = วินาที · ชื่อตัวแปรที่มีหน่วยติดมา (`_mb` `_per_sec`) ช่วยกันใส่ผิดหน่วย · ⌨️ ความเร็วมีทศนิยมได้ จึงต้องใช้ `float()` ถ้าใช้ `int("12.5")` จะพัง (ValueError) ส่วนขนาดไฟล์จะใช้ `int()` หรือ `float()` ก็ได้
 
 </details>
 
@@ -416,8 +418,8 @@ seconds_rounded = round(seconds)               # 123 (int)
 <summary>✅ เฉลยชุด 02k (ทำเองก่อนแล้วค่อยเปิด)</summary>
 
 ```python
-total_price = 189                              # เงินที่จ่าย (ตัวตั้ง)
-weight_kg = 2.35                               # น้ำหนัก (ตัวหาร)
+total_price = float(input("paid (baht): "))    # เงินที่จ่าย (ตัวตั้ง) · ป้อน 189
+weight_kg = float(input("weight (kg): "))      # น้ำหนัก (ตัวหาร) · ป้อน 2.35
 price_per_kg = total_price / weight_kg         # ≈ 80.4255
 price_per_100g = price_per_kg / 10             # ≈ 8.0426 (1 กก. = 10 × 100 กรัม)
 price_per_kg_rounded = round(price_per_kg, 2)  # 80.43
@@ -431,8 +433,8 @@ price_per_kg_rounded = round(price_per_kg, 2)  # 80.43
 <summary>✅ เฉลยชุด 02l (ทำเองก่อนแล้วค่อยเปิด)</summary>
 
 ```python
-usd = 245                                      # เงินดอลลาร์ที่เหลือ
-baht_per_usd = 35.87                           # อัตราแลกเปลี่ยน
+usd = float(input("USD left: "))               # เงินดอลลาร์ที่เหลือ · ป้อน 245
+baht_per_usd = float(input("baht per USD: "))  # อัตราแลกเปลี่ยน · ป้อน 35.87
 baht = usd * baht_per_usd                      # ≈ 8788.15
 after_fee = baht - 150                         # ≈ 8638.15
 after_fee_rounded = round(after_fee)           # 8638
@@ -1105,6 +1107,119 @@ result = square(5)                  # 25
 
 </details>
 
+### ➕ LAB 13 ชุดวันที่ 15 ธ.ค. 2026 · ประกาศพารามิเตอร์ แล้วส่งอาร์กิวเมนต์ให้ครบ (โฟลเดอร์ `labs/lab_15_12_2026/`)
+
+🎯 พารามิเตอร์ = ชื่อในวงเล็บตอน `def` · อาร์กิวเมนต์ = ค่าที่ส่งตอนเรียก · ประกาศไว้กี่ตัวต้องส่งให้ครบเท่านั้น และจับคู่กันตามตำแหน่ง · 📄 PDF หน้า 40–59 · 📖 T8
+
+| ข้อ | ไฟล์ | ฝึกอะไร | ตรวจ |
+|---|---|---|---|
+| 13b | `lab13b_one_param.py` | เขียน `double(n)` `to_kelvin(celsius)` `make_tag(word)` แล้วเรียกใช้ส่ง 1 ค่า | `python check.py 13b` |
+| 13c | `lab13c_many_params.py` | ประกาศเอง `rectangle_area(width, height)` `full_name(first, last)` `total_price(price, qty, shipping)` แล้วเรียกใช้ส่งครบ | `python check.py 13c` |
+| 13d | `lab13d_missing_args.py` | ทายว่าส่งขาด/เกิน/พอดี แล้วแก้การเรียกที่พังด้วย TypeError (ห้ามแก้ `def`) | `python check.py 13d` |
+| 13e | `lab13e_arg_order.py` | ทายผลเมื่อสลับลำดับ แล้วแก้การเรียกที่ผลผิดเงียบ ๆ (ห้ามแก้ `def`) | `python check.py 13e` |
+| 13f | `lab13f_trip_cost.py` | ฟังก์ชัน 4 พารามิเตอร์ที่เรียกฟังก์ชันอื่นข้างใน + รับค่า 4 ค่าด้วย `input()` | `python check.py 13f` |
+
+ตรวจทั้ง 5 ข้อพร้อมกัน `python check.py 13b 13c 13d 13e 13f` (ไม่นับรวมใน `python check.py all`) · ตัวตรวจเช็กทั้งค่าที่ได้ และเช็กว่าค่านั้นมาจากการเรียกฟังก์ชันที่ส่งอาร์กิวเมนต์ครบจริง พิมพ์ผลลัพธ์ตรง ๆ จะไม่ผ่าน
+
+<details>
+<summary>✅ เฉลยข้อ 13b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+def double(n):                 # n คือพารามิเตอร์
+    return n * 2
+
+def to_kelvin(celsius):
+    return celsius + 273.15
+
+def make_tag(word):
+    return "#" + word
+
+answer = double(50)            # 50 คืออาร์กิวเมนต์ → n = 50 → 100
+room = to_kelvin(30)           # ≈ 303.15
+hashtag = make_tag("CMU")      # "#CMU"
+print(answer, room, hashtag)
+```
+
+**💡 ทำไม** ตอนเรียก `double(50)` Python เอา 50 ไปใส่ในพารามิเตอร์ `n` แล้วรันโค้ดในฟังก์ชัน · ประกาศ 1 ตัวก็ส่ง 1 ค่า
+
+</details>
+
+<details>
+<summary>✅ เฉลยข้อ 13c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+def rectangle_area(width, height):
+    return width * height
+
+def full_name(first, last):
+    return first + " " + last
+
+def total_price(price, qty, shipping):
+    return price * qty + shipping
+
+floor = rectangle_area(5, 3.2)          # width=5, height=3.2 → 16.0
+student = full_name("Malee", "Suksai")  # first="Malee", last="Suksai"
+bill = total_price(89, 4, 35)           # price=89, qty=4, shipping=35 → 391
+```
+
+**💡 ทำไม** พารามิเตอร์คั่นด้วย `,` · อาร์กิวเมนต์ตัวที่ 1 ไปพารามิเตอร์ตัวที่ 1 ตัวที่ 2 ไปตัวที่ 2 ไปเรื่อย ๆ
+
+</details>
+
+<details>
+<summary>✅ เฉลยข้อ 13d (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+`ANSWERS`: `"rectangle_area(3, 4)": "ok"` · `"rectangle_area(3)": "missing"` · `"rectangle_area(3, 4, 5)": "too_many"` · `"greet('Andy')": "missing"` · `"greet('Andy', 'Hi')": "ok"` · `"total_price(100, 2)": "missing"` · `"total_price(100, 2, 50, 10)": "too_many"`
+
+```python
+area = rectangle_area(6, 4)              # เติม height → 24
+message = greet("Somsri", "Sawasdee")    # name ก่อน greeting → "Sawasdee, Somsri!"
+bill = total_price(150, 2, 40)           # ตัดค่าที่เกินออก → 340
+```
+
+**💡 ทำไม** ส่งขาดได้ `TypeError: rectangle_area() missing 1 required positional argument: 'height'` · ส่งเกินได้ `TypeError: total_price() takes 3 positional arguments but 4 were given` · ข้อความ error บอกชื่อพารามิเตอร์ที่ขาดให้แล้ว · ต้องแก้ที่การเรียก ไม่ใช่ไปแก้ `def` ให้รับค่าเพิ่ม
+
+</details>
+
+<details>
+<summary>✅ เฉลยข้อ 13e (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+`ANSWERS`: `"divide(100, 4)": 25.0` · `"divide(4, 100)": 0.04` · `"power(2, 5)": 32` · `"power(5, 2)": 25`
+
+```python
+share = divide(1200, 5)                  # total ก่อน แล้วค่อย people → 240.0
+big = power(3, 4)                        # base=3, exponent=4 → 81
+intro = introduce("Nok", "Engineering")  # name ก่อน แล้วค่อย faculty
+```
+
+**💡 ทำไม** Python จับคู่ตาม**ตำแหน่ง** ไม่ได้ดูความหมาย สลับลำดับจึงไม่ error แต่ได้ผลผิดเงียบ ๆ · วิธีกันพลาด: ดูลำดับพารามิเตอร์ใน `def` ทุกครั้ง (หรือใช้ keyword argument ซึ่งจะได้เรียนใน LAB 15)
+
+</details>
+
+<details>
+<summary>✅ เฉลยข้อ 13f (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+def fuel_needed(distance_km, km_per_liter):
+    return distance_km / km_per_liter
+
+def trip_cost_per_person(distance_km, km_per_liter, fuel_price, people):
+    liters = fuel_needed(distance_km, km_per_liter)   # ส่งต่อให้ครบ 2 ตัว
+    return liters * fuel_price / people
+
+distance = float(input("distance (km): "))
+efficiency = float(input("km per liter: "))
+price = float(input("fuel price per liter: "))
+friends = int(input("people: "))
+
+cost = trip_cost_per_person(distance, efficiency, price, friends)
+print("Cost per person:", round(cost, 2))
+```
+
+**💡 ทำไม** ชื่อตัวแปรที่ส่งเข้าไป (`efficiency`) ไม่จำเป็นต้องตรงกับชื่อพารามิเตอร์ (`km_per_liter`) เพราะ Python จับคู่ตามตำแหน่ง · ฟังก์ชันเรียกฟังก์ชันอื่นได้ โดยส่งพารามิเตอร์ของตัวเองต่อเป็นอาร์กิวเมนต์
+
+</details>
+
 ---
 
 ## LAB 14 · ฟังก์ชันแปลงอุณหภูมิ 🟡
@@ -1647,7 +1762,8 @@ print(make_receipt(item, price, qty, member_rate))
 │     ├─ lab02_เพิ่มเติม/   # LAB 02 ชุดฝึกเพิ่ม 02b–02f
 │     ├─ lab_09_12_2026/   # ชุดวันที่ 9 ธ.ค. 2026: LAB 02g–02i และ LAB 04b–04d
 │     ├─ lab_11_12_2026/   # ชุดวันที่ 11 ธ.ค. 2026: LAB 02j–02l
-│     └─ lab_14_12_2026/   # ชุดวันที่ 14 ธ.ค. 2026: LAB 02m–02o
-├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ lab_11_12_2026/ lab_14_12_2026/ (ดูหลังทำเสร็จ)
+│     ├─ lab_14_12_2026/   # ชุดวันที่ 14 ธ.ค. 2026: LAB 02m–02o
+│     └─ lab_15_12_2026/   # ชุดวันที่ 15 ธ.ค. 2026: LAB 13b–13f ฟังก์ชันและพารามิเตอร์
+├─ _solution/              # เฉลย 21 ไฟล์ + lab01_เพิ่มเติม/ lab02_เพิ่มเติม/ lab_09_12_2026/ lab_11_12_2026/ lab_14_12_2026/ lab_15_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

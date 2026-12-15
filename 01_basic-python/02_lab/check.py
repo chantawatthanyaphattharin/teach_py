@@ -9,6 +9,7 @@
     python check.py 2g 2h 2i 4b 4c 4d     ตรวจชุดฝึกวันที่ 9 ธ.ค. 2026 (labs/lab_09_12_2026/)
     python check.py 2j 2k 2l              ตรวจชุดฝึกวันที่ 11 ธ.ค. 2026 (labs/lab_11_12_2026/)
     python check.py 2m 2n 2o              ตรวจชุดฝึกวันที่ 14 ธ.ค. 2026 (labs/lab_14_12_2026/)
+    python check.py 13b 13c 13d 13e 13f   ตรวจชุดฝึกวันที่ 15 ธ.ค. 2026 ฟังก์ชันและพารามิเตอร์ (labs/lab_15_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -333,19 +334,27 @@ LAB02_SPECS = {
                                  "เวลา = ขนาดไฟล์ ÷ ความเร็ว ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
                      "minutes": (1536 / 12.5 / 60, {"seconds"}, "minutes ≈ 2.048 (เวลาเป็นนาที)",
                                  "1 นาทีมี 60 วินาที เอาตัวแปรวินาทีมาแปลง")},
-               rounded=("seconds_rounded", "seconds", 123, "ปัดเป็นจำนวนเต็ม")),
+               rounded=("seconds_rounded", "seconds", 123, "ปัดเป็นจำนวนเต็ม"),
+               # ⌨️ รับค่าทางแป้นพิมพ์: ค่าชุดแรกคือค่าเดิม ชุดที่สองกันการพิมพ์ค่าตายตัว
+               keyboard=((1536, 12.5), (2048, 16),
+                         lambda a, b: {"seconds": a / b, "minutes": a / b / 60, "seconds_rounded": round(a / b)})),
     "2k": dict(old=("v1", "v2", "v3"), given={"total_price": 189, "weight_kg": 2.35},
                calc={"price_per_kg": (189 / 2.35, {"total_price", "weight_kg"}, "price_per_kg ≈ 80.4255 (บาทต่อกิโลกรัม)",
                                       "ราคาต่อกิโลกรัม = เงินที่จ่าย ÷ น้ำหนัก ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
                      "price_per_100g": (189 / 2.35 / 10, {"price_per_kg"}, "price_per_100g ≈ 8.0426 (บาทต่อ 100 กรัม)",
                                         "1 กิโลกรัม = 1000 กรัม ราคา 100 กรัมจึงเป็นกี่ส่วนของราคา 1 กิโลกรัม")},
-               rounded=("price_per_kg_rounded", "price_per_kg", 80.43, "ปัดทศนิยม 2 ตำแหน่ง")),
+               rounded=("price_per_kg_rounded", "price_per_kg", 80.43, "ปัดทศนิยม 2 ตำแหน่ง"),
+               keyboard=((189, 2.35), (250, 3.4),
+                         lambda a, b: {"price_per_kg": a / b, "price_per_100g": a / b / 10,
+                                       "price_per_kg_rounded": round(a / b, 2)})),
     "2l": dict(old=("x1", "x2", "x3"), given={"usd": 245, "baht_per_usd": 35.87},
                calc={"baht": (245 * 35.87, {"usd", "baht_per_usd"}, "baht ≈ 8788.15 (เงินบาทที่แลกได้)",
                               "เงินบาท = จำนวนดอลลาร์ × อัตราแลกเปลี่ยน อ่านโจทย์ว่า 245 กับ 35.87 คืออะไร"),
                      "after_fee": (245 * 35.87 - 150, {"baht"}, "after_fee ≈ 8638.15 (หลังหักค่าธรรมเนียม)",
                                    "เอาเงินบาทที่แลกได้ลบค่าธรรมเนียม")},
-               rounded=("after_fee_rounded", "after_fee", 8638, "ปัดเป็นจำนวนเต็ม")),
+               rounded=("after_fee_rounded", "after_fee", 8638, "ปัดเป็นจำนวนเต็ม"),
+               keyboard=((245, 35.87), (180, 36.12),
+                         lambda a, b: {"baht": a * b, "after_fee": a * b - 150, "after_fee_rounded": round(a * b - 150)})),
     "2m": dict(old=("a1", "a2", "a3"), given={"run_minutes": 68, "run_km": 10.5},
                calc={"pace": (68 / 10.5, {"run_minutes", "run_km"}, "pace ≈ 6.4762 (นาทีต่อกิโลเมตร)",
                               "นาทีต่อกิโลเมตร = นาที ÷ กิโลเมตร ดูว่าในสูตรเดิมตัวไหนเป็นตัวตั้ง"),
@@ -369,8 +378,10 @@ LAB02_SPECS = {
 
 def check_rename(path, spec):
     c = Checker()
-    run = run_file(path)
-    if not must_run(c, run):
+    keyboard = spec.get("keyboard")
+    run = run_file(path, keyboard[0] if keyboard else ())
+    if not must_run(c, run, "input() ให้ str เสมอ · ค่าที่มีทศนิยมแปลงด้วย int() ไม่ได้" if keyboard
+                    else "แก้ error ให้โปรแกรมรันจบก่อน แล้วตรวจใหม่"):
         return c
     ns, tree = run.ns, tree_of(path)
     old = spec["old"]
@@ -400,7 +411,32 @@ def check_rename(path, spec):
             "{} = {!r} ({})".format(rname, rexp, how), "ใช้ round กับ {} · ลองดูว่าใส่ตัวเลขตัวที่สองหรือไม่".format(base))
     c.check(lambda: uses(rname, {base}) and "round" in called_names(value_of(rname)),
             "{} ได้จาก round({} ...)".format(rname, base))
+    if keyboard:
+        check_keyboard(c, path, list(given), keyboard)
     return c
+
+
+def check_keyboard(c, path, given_names, keyboard):
+    """⌨️ ตรวจว่าค่าตั้งต้นรับจาก input() จริง โดยลองป้อนค่าชุดที่สอง"""
+    first, second, compute = keyboard
+    run = run_file(path, first)
+    c.check(len(run.prompts) == len(given_names),
+            "⌨️ รับค่า {} ค่าด้วย input() ({})".format(len(given_names), " แล้ว ".join(given_names)),
+            "เปลี่ยน 2 บรรทัดแรกจากค่าตายตัวเป็น input() ตามลำดับเดิม" if len(run.prompts) < len(given_names)
+            else "เรียก input() เกินจำนวนที่โจทย์ให้ป้อน")
+    run = run_file(path, second)
+    if run.error is not None:
+        c.fail("⌨️ ป้อน {} แล้วโปรแกรมรันไม่จบ → {}".format(second, describe_error(run.error)),
+               "input() ให้ str เสมอ ต้องแปลงชนิดก่อนคำนวณ · ค่าที่มีทศนิยมใช้ float()")
+        return
+    ns = run.ns
+    c.check(lambda: all(close(ns[k], v) for k, v in zip(given_names, second)),
+            "⌨️ ป้อน {} → {}".format(second, " และ ".join("{} = {}".format(k, v) for k, v in zip(given_names, second))),
+            "ค่าตั้งต้นต้องมาจาก input() ไม่ใช่พิมพ์ตัวเลขตายตัว และแปลงเป็นตัวเลขแล้ว")
+    exp = compute(*second)
+    c.check(lambda: all(close(ns[k], v, 1e-4) for k, v in exp.items()),
+            "⌨️ ป้อน {} → ผลคำนวณเปลี่ยนตามค่าที่ป้อน ({})".format(second, ", ".join(exp)),
+            "ทุกค่าต้องคำนวณจากตัวแปร ถ้าพิมพ์ผลลัพธ์ตรง ๆ ค่าจะไม่เปลี่ยนตาม input")
 
 
 LAB03_EXPRS = ["2", "2 ** 500", "2.2", "'2.2'", "2 < 2.2", "[1, 2, 3]", "(1, 2, 3)", "{1, 2}",
@@ -624,6 +660,179 @@ def lab13(path):
     c.check(greet_ok, "greet(\"Andy\") พิมพ์ Hello, Andy! และคืนค่า None (void function)")
     c.check(lambda: not call(ns["square"], 2)[1], "square() ไม่ print อะไร (fruitful function คืนค่าอย่างเดียว)")
     c.check(lambda: ns["result"] == 25, "result = square(5) ได้ 25", "เรียกใช้ฟังก์ชันแล้วเก็บค่าในตัวแปร")
+    return c
+
+
+# --------------------------------------------------------------------------
+# ชุดวันที่ 15 ธ.ค. 2026 · ประกาศพารามิเตอร์ แล้วส่งอาร์กิวเมนต์ให้ครบ (LAB 13b–13f)
+# --------------------------------------------------------------------------
+def param_names(tree, name):
+    fn = find_func(tree, name)
+    return [a.arg for a in fn.args.args] if fn else None
+
+
+def call_assigned_to(tree, var):
+    """Call ตัวสุดท้ายที่ใช้กำหนดค่าให้ตัวแปร var ในระดับบนสุดของไฟล์"""
+    found = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == var for t in node.targets):
+            found = node.value if isinstance(node.value, ast.Call) else None
+    return found
+
+
+def check_defs(c, ns, tree, defs):
+    """ฟังก์ชันต้องมีอยู่ และประกาศพารามิเตอร์ตามชื่อและลำดับที่โจทย์กำหนด"""
+    for name, params in defs.items():
+        got = param_names(tree, name)
+        c.check(callable(ns.get(name)) and got == params,
+                "def {}({}) ประกาศพารามิเตอร์ {} ตัวครบ เรียงถูก".format(name, ", ".join(params), len(params)),
+                "ยังไม่มีฟังก์ชัน {}".format(name) if got is None
+                else "ตอนนี้ประกาศไว้ ({}) ต้องเป็น ({})".format(", ".join(got), ", ".join(params)))
+
+
+def check_call_result(c, ns, tree, var, fname, nargs, exp, hint):
+    """ตัวแปร var ต้องได้จากการเรียก fname ด้วยอาร์กิวเมนต์ครบ nargs ตัว และได้ค่าที่ถูก"""
+    node = call_assigned_to(tree, var)
+    ok_call = (node is not None and isinstance(node.func, ast.Name) and node.func.id == fname
+               and len(node.args) + len(node.keywords) == nargs)
+    c.check(ok_call, "{} ได้จากการเรียก {}(...) ส่งอาร์กิวเมนต์ครบ {} ตัว".format(var, fname, nargs),
+            "เขียน {} = {}(...) อย่าพิมพ์ผลลัพธ์ตรง ๆ".format(var, fname))
+    same = (lambda v: close(v, exp)) if isinstance(exp, float) else (lambda v: v == exp)
+    c.check(lambda: same(ns[var]), "{} = {!r}".format(var, exp), hint)
+
+
+def check_no_print(c, ns, cases):
+    """fruitful function คืนค่าอย่างเดียว ไม่ print"""
+    c.check(lambda: all(not call(ns[name], *args)[1] for name, args in cases),
+            "ฟังก์ชันใช้ return ไม่ print ข้างใน", "ย้าย print ออกมาไว้ในโปรแกรมหลัก ในฟังก์ชันใช้ return")
+
+
+def lab13b(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    check_defs(c, ns, tree, {"double": ["n"], "to_kelvin": ["celsius"], "make_tag": ["word"]})
+    c.check(lambda: call(ns["double"], 21)[0] == 42 and call(ns["double"], -4)[0] == -8,
+            "double(21) → 42", "ต้อง return ค่า ไม่ใช่ print")
+    c.check(lambda: close(call(ns["to_kelvin"], 25)[0], 298.15) and close(call(ns["to_kelvin"], -273.15)[0], 0),
+            "to_kelvin(25) → 298.15", "เคลวิน = เซลเซียส + 273.15")
+    c.check(lambda: call(ns["make_tag"], "python")[0] == "#python", "make_tag(\"python\") → \"#python\"",
+            "ต่อข้อความด้วย + เอา \"#\" ไว้ข้างหน้า")
+    check_no_print(c, ns, [("double", (1,)), ("to_kelvin", (0,)), ("make_tag", ("x",))])
+    check_call_result(c, ns, tree, "answer", "double", 1, 100, "ส่ง 50 เข้าไปใน double")
+    check_call_result(c, ns, tree, "room", "to_kelvin", 1, 303.15, "ส่ง 30 เข้าไปใน to_kelvin")
+    check_call_result(c, ns, tree, "hashtag", "make_tag", 1, "#CMU", "ส่ง \"CMU\" เข้าไปใน make_tag")
+    shown = run.out.split()
+    c.check(all(s in shown for s in ("100", "#CMU")) and any(s.startswith("303.15") for s in shown),
+            "print answer, room, hashtag ออกมา", "print(answer, room, hashtag)")
+    return c
+
+
+def lab13c(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    check_defs(c, ns, tree, {"rectangle_area": ["width", "height"], "full_name": ["first", "last"],
+                             "total_price": ["price", "qty", "shipping"]})
+    c.check(lambda: call(ns["rectangle_area"], 4, 2.5)[0] == 10.0, "rectangle_area(4, 2.5) → 10.0")
+    c.check(lambda: call(ns["full_name"], "Somchai", "Jaidee")[0] == "Somchai Jaidee",
+            "full_name(\"Somchai\", \"Jaidee\") → \"Somchai Jaidee\"", "อย่าลืมเว้นวรรค 1 ช่องระหว่างชื่อกับนามสกุล")
+    c.check(lambda: call(ns["total_price"], 120, 3, 40)[0] == 400, "total_price(120, 3, 40) → 400",
+            "ราคา × จำนวน แล้วค่อยบวกค่าส่ง")
+    check_no_print(c, ns, [("rectangle_area", (1, 1)), ("full_name", ("a", "b")), ("total_price", (1, 1, 1))])
+    check_call_result(c, ns, tree, "floor", "rectangle_area", 2, 16.0, "กว้าง 5 ยาว 3.2")
+    check_call_result(c, ns, tree, "student", "full_name", 2, "Malee Suksai", "ส่งชื่อก่อน แล้วค่อยนามสกุล")
+    check_call_result(c, ns, tree, "bill", "total_price", 3, 391, "ส่งตามลำดับ ราคา จำนวน ค่าส่ง")
+    c.check(all(s in run.out for s in ("16.0", "Malee Suksai", "391")), "print floor, student, bill ออกมา")
+    return c
+
+
+LAB13D_ANSWERS = {"rectangle_area(3, 4)": "ok", "rectangle_area(3)": "missing", "rectangle_area(3, 4, 5)": "too_many",
+                  "greet('Andy')": "missing", "greet('Andy', 'Hi')": "ok", "total_price(100, 2)": "missing",
+                  "total_price(100, 2, 50, 10)": "too_many"}
+LAB13_FIXED_DEFS = {"rectangle_area": ["width", "height"], "greet": ["name", "greeting"],
+                    "total_price": ["price", "qty", "shipping"]}
+
+
+def lab13d(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run, "อ่าน TypeError ว่าฟังก์ชันไหน ขาดหรือเกินกี่ตัว แล้วแก้ตรงที่เรียก (ห้ามแก้ def)"):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    check_answers(c, ns, tree, LAB13D_ANSWERS,
+                  "นับพารามิเตอร์ใน def แล้วเทียบกับจำนวนค่าที่ส่ง: เท่ากัน น้อยกว่า หรือมากกว่า",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
+    c.check(all(param_names(tree, k) == v for k, v in LAB13_FIXED_DEFS.items()),
+            "def ทั้ง 3 ตัวไม่ถูกแก้", "โจทย์ให้แก้ตรงที่เรียกใช้ ไม่ใช่แก้ def")
+    check_call_result(c, ns, tree, "area", "rectangle_area", 2, 24, "กว้าง 6 ยาว 4")
+    check_call_result(c, ns, tree, "message", "greet", 2, "Sawasdee, Somsri!",
+                      "ดูลำดับพารามิเตอร์ใน def greet ว่าตัวไหนมาก่อน")
+    check_call_result(c, ns, tree, "bill", "total_price", 3, 340, "ไม่มีค่าอื่นนอกจากราคา จำนวน และค่าส่ง")
+    return c
+
+
+LAB13E_ANSWERS = {"divide(100, 4)": 25.0, "divide(4, 100)": 0.04, "power(2, 5)": 32, "power(5, 2)": 25}
+LAB13E_DEFS = {"divide": ["total", "people"], "power": ["base", "exponent"], "introduce": ["name", "faculty"]}
+
+
+def lab13e(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    check_answers(c, ns, tree, LAB13E_ANSWERS,
+                  "จับคู่อาร์กิวเมนต์กับพารามิเตอร์ทีละตำแหน่ง · / ได้ float เสมอ ส่วน ** ของ int ได้ int",
+                  compare=lambda got, exp: type(got) is type(exp) and close(got, exp))
+    c.check(all(param_names(tree, k) == v for k, v in LAB13E_DEFS.items()),
+            "def ทั้ง 3 ตัวไม่ถูกแก้", "โจทย์ให้แก้ตรงที่เรียกใช้ ไม่ใช่สลับพารามิเตอร์ใน def")
+    check_call_result(c, ns, tree, "share", "divide", 2, 240.0, "ดูใน def ว่า total มาก่อนหรือ people มาก่อน")
+    check_call_result(c, ns, tree, "big", "power", 2, 81, "ตัวแรกคือฐาน ตัวที่สองคือเลขชี้กำลัง")
+    check_call_result(c, ns, tree, "intro", "introduce", 2, "Nok studies in Engineering",
+                      "ดูใน def ว่า name มาก่อนหรือ faculty มาก่อน")
+    return c
+
+
+def lab13f(path):
+    c = Checker()
+    cases = [((420, 14, 33.5, 3), 335.0), ((150, 12.5, 35, 2), 210.0)]
+    run = run_file(path, cases[0][0])
+    if not must_run(c, run, "input() ให้ str เสมอ · ค่าที่มีทศนิยมแปลงด้วย int() ไม่ได้"):
+        return c
+    ns, tree = run.ns, tree_of(path)
+    check_defs(c, ns, tree, {"fuel_needed": ["distance_km", "km_per_liter"],
+                             "trip_cost_per_person": ["distance_km", "km_per_liter", "fuel_price", "people"]})
+    c.check(lambda: close(call(ns["fuel_needed"], 420, 14)[0], 30.0) and close(call(ns["fuel_needed"], 100, 8)[0], 12.5),
+            "fuel_needed(420, 14) → 30.0", "จำนวนลิตร = ระยะทาง ÷ กม.ต่อลิตร")
+    c.check(lambda: close(call(ns["trip_cost_per_person"], 420, 14, 33.5, 3)[0], 335.0)
+            and close(call(ns["trip_cost_per_person"], 100, 8, 40, 4)[0], 125.0),
+            "trip_cost_per_person(420, 14, 33.5, 3) → 335.0", "ลิตร × ราคาต่อลิตร แล้วหารจำนวนคน")
+    check_no_print(c, ns, [("fuel_needed", (10, 2)), ("trip_cost_per_person", (10, 2, 3, 1))])
+
+    def inner_call_ok():
+        fn = find_func(tree, "trip_cost_per_person")
+        return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "fuel_needed"
+                   and len(n.args) + len(n.keywords) == 2 for n in ast.walk(fn))
+    c.check(inner_call_ok, "trip_cost_per_person เรียก fuel_needed ข้างใน ส่งอาร์กิวเมนต์ครบ 2 ตัว",
+            "ส่งพารามิเตอร์ distance_km และ km_per_liter ต่อให้ fuel_needed")
+    c.check(len(run.prompts) == 4, "⌨️ รับค่า 4 ค่าด้วย input()", "ระยะทาง กม./ลิตร ราคาน้ำมัน จำนวนคน")
+    node = call_assigned_to(tree, "cost")
+    c.check(node is not None and isinstance(node.func, ast.Name) and node.func.id == "trip_cost_per_person"
+            and len(node.args) + len(node.keywords) == 4,
+            "cost ได้จากการเรียก trip_cost_per_person(...) ส่งอาร์กิวเมนต์ครบ 4 ตัว")
+    for inputs, exp in cases:
+        r = run if inputs == cases[0][0] else run_file(path, inputs)
+        if r.error is not None:
+            c.fail("⌨️ ป้อน {} แล้วโปรแกรมรันไม่จบ → {}".format(inputs, describe_error(r.error)))
+            continue
+        line = "Cost per person: {}".format(round(exp, 2))
+        c.check(line in r.lines, "⌨️ ป้อน {} → เห็นบรรทัด \"{}\"".format(inputs, line),
+                "print(\"Cost per person:\", round(cost, 2))")
     return c
 
 
@@ -954,6 +1163,12 @@ EXTRA = {
            lambda path: check_rename(path, LAB02_SPECS["2n"])),
     "2o": (EASY, "ตั้งชื่อให้สื่อความหมาย ชุดเพิ่มเติม 14 งาน part-time", "lab_14_12_2026/lab02o_part_time.py",
            lambda path: check_rename(path, LAB02_SPECS["2o"])),
+    # ชุดวันที่ 15 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_15_12_2026/ (ประกาศพารามิเตอร์ + ส่งอาร์กิวเมนต์ให้ครบ)
+    "13b": (MID, "ฟังก์ชันที่มีพารามิเตอร์ 1 ตัว", "lab_15_12_2026/lab13b_one_param.py", lab13b),
+    "13c": (MID, "ฟังก์ชันที่มีหลายพารามิเตอร์", "lab_15_12_2026/lab13c_many_params.py", lab13c),
+    "13d": (MID, "ส่งอาร์กิวเมนต์ให้ครบ ไม่ขาด ไม่เกิน", "lab_15_12_2026/lab13d_missing_args.py", lab13d),
+    "13e": (MID, "ลำดับของอาร์กิวเมนต์สำคัญ", "lab_15_12_2026/lab13e_arg_order.py", lab13e),
+    "13f": (MID, "รวมทุกอย่าง ค่าน้ำมันไปเที่ยวหารกัน", "lab_15_12_2026/lab13f_trip_cost.py", lab13f),
 }
 
 
@@ -961,7 +1176,7 @@ def run_lab(n, folder, verbose=True):
     level, title, fname, fn = LABS[n] if n in LABS else EXTRA[n]
     path = folder / fname
     if verbose:
-        label = "0" + n if isinstance(n, str) else "{:02d}".format(n)
+        label = n.zfill(3) if isinstance(n, str) else "{:02d}".format(n)
         print("\n{} LAB {} · {}  ({})".format(level, label, title, path.relative_to(HERE.parent)))
     if not path.exists():
         if verbose:
