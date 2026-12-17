@@ -323,9 +323,14 @@ def explain_block(body, lines, depth=0, in_func=None):
         elif isinstance(node, ast.If):
             lines.append((no, pad + "ถ้า {} เป็นจริง ทำบล็อกข้างล่าง".format(src(node.test))))
             explain_block(node.body, lines, depth + 1, in_func)
-            if node.orelse:
-                lines.append((node.orelse[0].lineno, pad + "ไม่อย่างนั้น (else) ทำบล็อกนี้"))
-                explain_block(node.orelse, lines, depth + 1, in_func)
+            rest = node.orelse
+            while len(rest) == 1 and isinstance(rest[0], ast.If) and rest[0].col_offset == node.col_offset:
+                lines.append((rest[0].lineno, pad + "ถ้าข้อบน ๆ เป็นเท็จทั้งหมด และ {} เป็นจริง (elif) ทำบล็อกนี้".format(src(rest[0].test))))
+                explain_block(rest[0].body, lines, depth + 1, in_func)
+                rest = rest[0].orelse
+            if rest:
+                lines.append((None, pad + "ไม่อย่างนั้น (else) ทำบล็อกนี้"))
+                explain_block(rest, lines, depth + 1, in_func)
         elif isinstance(node, (ast.For, ast.While)):
             head = "วนซ้ำ for {} in {}".format(src(node.target), src(node.iter)) if isinstance(node, ast.For) \
                 else "วนซ้ำ while {} ยังเป็นจริง".format(src(node.test))
@@ -562,11 +567,13 @@ def review_lab(n, folder, with_prompt=False):
     else:
         body = []
         for no, text in lines:
-            code_txt = src_lines[no - 1].strip() if 0 < no <= len(src_lines) else ""
+            code_txt = src_lines[no - 1].strip() if no and no <= len(src_lines) else ""
             if "  #" in code_txt:
                 code_txt = code_txt[: code_txt.index("  #")].rstrip()
             code_txt = code_txt if len(code_txt) <= 46 else code_txt[:43] + "..."
-            if text.lstrip().startswith(("คำอธิบายโจทย์", "(ไม่มี return", "พารามิเตอร์")):
+            if no is None:
+                body.append("{:>4} │ {:<46} │ {}".format("", "else:", text))
+            elif text.lstrip().startswith(("คำอธิบายโจทย์", "(ไม่มี return", "พารามิเตอร์")):
                 body.append("{:>4} │ {:<46} │ {}".format("", "", text))
             else:
                 body.append("{:>4} │ {:<46} │ {}".format(no, code_txt, text))

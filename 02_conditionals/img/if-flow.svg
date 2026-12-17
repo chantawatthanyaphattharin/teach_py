@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 470" font-family="Sarabun, 'Leelawadee UI', Tahoma, sans-serif">
+  <rect width="980" height="470" fill="#fbfaf7"/>
+  <text x="24" y="38" font-size="22" font-weight="700" fill="#1f2937">เงื่อนไข 3 แบบ · เลือกทางเดิน แล้วกลับมารวมกันเสมอ</text>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#4b5563"/></marker>
+  </defs>
+  <g fill="#ffffff" stroke="#d1d5db">
+    <rect x="20" y="58" width="270" height="392" rx="14"/>
+    <rect x="304" y="58" width="290" height="392" rx="14"/>
+    <rect x="608" y="58" width="352" height="392" rx="14"/>
+  </g>
+  <g font-size="17" font-weight="700" fill="#1f2937">
+    <text x="36" y="86">if · ทำหรือข้าม</text>
+    <text x="320" y="86">if-else · หนึ่งในสอง</text>
+    <text x="624" y="86">if-elif-else · หนึ่งในหลายทาง</text>
+  </g>
+
+  <!-- diamonds -->
+  <g fill="#fef9c3" stroke="#ca8a04" stroke-width="2">
+    <path d="M110 120 L180 155 L110 190 L40 155z"/>
+    <path d="M449 120 L519 155 L449 190 L379 155z"/>
+    <path d="M700 110 L770 142 L700 174 L630 142z"/>
+    <path d="M700 206 L770 238 L700 270 L630 238z"/>
+  </g>
+  <g font-size="14" font-weight="700" fill="#713f12" text-anchor="middle">
+    <text x="110" y="160">เงื่อนไข?</text>
+    <text x="449" y="160">เงื่อนไข?</text>
+    <text x="700" y="147">ข้อ 1?</text>
+    <text x="700" y="243">ข้อ 2?</text>
+  </g>
+
+  <!-- blocks -->
+  <g fill="#dcfce7" stroke="#16a34a" stroke-width="2">
+    <rect x="170" y="240" width="106" height="44" rx="8"/>
+    <rect x="320" y="240" width="116" height="44" rx="8"/>
+    <rect x="818" y="120" width="126" height="44" rx="8"/>
+    <rect x="818" y="216" width="126" height="44" rx="8"/>
+  </g>
+  <g fill="#fee2e2" stroke="#dc2626" stroke-width="2">
+    <rect x="462" y="240" width="116" height="44" rx="8"/>
+    <rect x="637" y="306" width="126" height="44" rx="8"/>
+  </g>
+  <g font-size="14" fill="#111827" text-anchor="middle">
+    <text x="223" y="267">บล็อก if</text>
+    <text x="378" y="267">บล็อก if</text>
+    <text x="520" y="267">บล็อก else</text>
+    <text x="881" y="147">บล็อก if</text>
+    <text x="881" y="243">บล็อก elif</text>
+    <text x="700" y="333">บล็อก else</text>
+  </g>
+
+  <!-- after -->
+  <g fill="#e0f2fe" stroke="#0284c7" stroke-width="2">
+    <rect x="40" y="388" width="230" height="42" rx="8"/>
+    <rect x="334" y="388" width="230" height="42" rx="8"/>
+    <rect x="637" y="388" width="294" height="42" rx="8"/>
+  </g>
+  <g font-size="14" fill="#0c4a6e" text-anchor="middle">
+    <text x="155" y="414">บรรทัดที่ไม่เยื้อง ทำเสมอ</text>
+    <text x="449" y="414">บรรทัดที่ไม่เยื้อง ทำเสมอ</text>
+    <text x="784" y="414">บรรทัดที่ไม่เยื้อง ทำเสมอ</text>
+  </g>
+
+  <!-- arrows -->
+  <g fill="none" stroke="#4b5563" stroke-width="2">
+    <path d="M110 100 L110 118" marker-end="url(#f)"/>
+    <path d="M180 155 L223 155 L223 238" marker-end="url(#f)"/>
+    <path d="M110 190 L110 386" marker-end="url(#f)"/>
+    <path d="M223 284 L223 386" marker-end="url(#f)"/>
+
+    <path d="M449 100 L449 118" marker-end="url(#f)"/>
+    <path d="M379 155 L356 155 L356 238" marker-end="url(#f)"/>
+    <path d="M519 155 L542 155 L542 238" marker-end="url(#f)"/>
+    <path d="M378 284 L378 386" marker-end="url(#f)"/>
+    <path d="M520 284 L520 386" marker-end="url(#f)"/>
+
+    <path d="M700 94 L700 108" marker-end="url(#f)"/>
+    <path d="M770 142 L816 142" marker-end="url(#f)"/>
+    <path d="M700 174 L700 204" marker-end="url(#f)"/>
+    <path d="M770 238 L816 238" marker-end="url(#f)"/>
+    <path d="M700 270 L700 304" marker-end="url(#f)"/>
+    <path d="M700 350 L700 386" marker-end="url(#f)"/>
+    <path d="M881 260 L881 386" marker-end="url(#f)"/>
+    <path d="M944 142 L953 142 L953 409 L933 409" marker-end="url(#f)"/>
+  </g>
+  <g font-size="13" font-weight="700">
+    <g fill="#15803d">
+      <text x="184" y="148">จริง</text><text x="350" y="148" text-anchor="end">จริง</text>
+      <text x="780" y="135">จริง</text><text x="780" y="231">จริง</text>
+    </g>
+    <g fill="#b91c1c">
+      <text x="102" y="222" text-anchor="end">เท็จ</text><text x="102" y="240" text-anchor="end">(ข้าม)</text>
+      <text x="550" y="148">เท็จ</text>
+      <text x="708" y="194">เท็จ</text><text x="708" y="292">เท็จ</text>
+    </g>
+  </g>
+</svg>

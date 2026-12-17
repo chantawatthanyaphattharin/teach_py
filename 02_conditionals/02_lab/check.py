@@ -1,0 +1,518 @@
+#!/usr/bin/env python3
+"""ตัวตรวจ LAB อัตโนมัติ · บท 02 Conditionals (Lecture 3)
+
+วิธีใช้ (เปิด terminal ในโฟลเดอร์ 02_conditionals/02_lab)
+    python check.py 1            ตรวจ LAB 1
+    python check.py 1 2 3        ตรวจหลาย LAB
+    python check.py all          ตรวจทั้ง 15 LAB + สรุปคะแนน
+    python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
+
+ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
+ไฟล์นี้ใช้เครื่องมือร่วมกับตัวตรวจของบท 01 จึงต้องมีโฟลเดอร์ 01_basic-python อยู่ข้างกัน
+"""
+import ast
+import importlib.util
+import sys
+from pathlib import Path
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:  # pragma: no cover
+    pass
+
+HERE = Path(__file__).resolve().parent
+LAB_DIR = HERE / "labs"
+SOL_DIR = HERE.parent / "_solution"
+CH01_LAB = HERE.parent.parent / "01_basic-python" / "02_lab"
+
+
+def load_ch01(filename, name):
+    """โหลดไฟล์ .py จากบท 01 มาใช้ซ้ำ (ชื่อไฟล์ซ้ำกับบทนี้ จึง import ตรง ๆ ไม่ได้)"""
+    path = CH01_LAB / filename
+    if not path.exists():
+        sys.exit("❌ ไม่พบ {}\n   ตัวตรวจบทนี้ใช้เครื่องมือร่วมกับบท 01 ต้องดาวน์โหลดทั้งโปรเจกต์ ไม่ใช่เฉพาะโฟลเดอร์ 02".format(path))
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_base = load_ch01("check.py", "check_ch01")
+Checker, run_file, call = _base.Checker, _base.run_file, _base.call
+describe_error, must_run, check_answers = _base.describe_error, _base.must_run, _base.check_answers
+tree_of, find_func, called_names, has_node, close = (
+    _base.tree_of, _base.find_func, _base.called_names, _base.has_node, _base.close)
+
+
+# --------------------------------------------------------------------------
+# เครื่องมือดูโครงสร้าง if
+# --------------------------------------------------------------------------
+def all_ifs(node):
+    return [n for n in ast.walk(node) if isinstance(n, ast.If)] if node is not None else []
+
+
+def elif_of(node):
+    """คืน If ที่เขียนเป็น elif ต่อจาก node (ถ้ามี)  else: ที่มี if ข้างในเยื้องลึกกว่า จึงไม่นับ"""
+    if len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If) and node.orelse[0].col_offset == node.col_offset:
+        return node.orelse[0]
+    return None
+
+
+def has_elif(node):
+    return any(elif_of(n) is not None for n in all_ifs(node))
+
+
+def has_else(node):
+    return any(n.orelse and elif_of(n) is None for n in all_ifs(node))
+
+
+def has_nested_if(node):
+    """มี if อยู่ข้างในบล็อกของ if อื่น (elif ไม่นับว่าซ้อน)"""
+    for n in all_ifs(node):
+        inner = list(n.body) + ([] if elif_of(n) is not None else list(n.orelse))
+        if any(all_ifs(b) for b in inner):
+            return True
+    return False
+
+
+def same(got, exp):
+    """เทียบค่า: ข้อความและ bool ต้องตรงชนิด ตัวเลขยอมให้คลาดเคลื่อนเล็กน้อย"""
+    if isinstance(exp, bool) or isinstance(exp, str):
+        return type(got) is type(exp) and got == exp
+    return close(got, exp)
+
+
+class HintOnce:
+    """คำใบ้ของแต่ละชุดทดสอบขึ้นแค่ครั้งแรกที่ไม่ผ่าน จะได้ไม่ซ้ำทุกบรรทัด"""
+
+    def __init__(self, hint):
+        self.hint = hint
+
+    def add(self, text):
+        out = text + ("  · " + self.hint if self.hint else "")
+        self.hint = ""
+        return out
+
+
+def check_io(c, path, cases, hint=""):
+    """รันโปรแกรมด้วย input แต่ละชุด แล้วเทียบบรรทัดที่พิมพ์ · cases = [(inputs, [บรรทัดที่ต้องได้])]"""
+    once = HintOnce(hint)
+    for inputs, expected in cases:
+        run = run_file(path, inputs)
+        label = "ป้อน {} → {}".format(", ".join(str(x) or "(ว่าง)" for x in inputs), " / ".join(expected))
+        if run.error is not None:
+            c.fail(label, once.add("เกิด " + describe_error(run.error)))
+        elif run.lines == expected:
+            c.check(True, label)
+        else:
+            c.fail(label, once.add("ได้จริง: " + (" / ".join(run.lines) or "(ไม่มีอะไรพิมพ์ออกมา)")))
+
+
+def check_calls(c, ns, name, cases, hint=""):
+    """เรียกฟังก์ชันด้วยข้อมูลหลายชุด · cases = [(args, ค่าที่ต้องได้)]"""
+    fn = ns.get(name)
+    if not callable(fn):
+        c.fail("ไม่พบฟังก์ชัน {}()".format(name), "ห้ามเปลี่ยนชื่อฟังก์ชันในไฟล์โจทย์")
+        return
+    once, printed = HintOnce(hint), False
+    for args, exp in cases:
+        label = "{}({}) → {!r}".format(name, ", ".join(map(repr, args)), exp)
+        try:
+            got, out = call(fn, *args)
+        except Exception as e:  # noqa: BLE001 - รายงานทุก error ให้นักศึกษา
+            c.fail(label, once.add("เกิด " + describe_error(e)))
+            continue
+        printed = printed or bool(out)
+        if same(got, exp):
+            c.check(True, label)
+        else:
+            c.fail(label, once.add("ได้จริง: {!r}{}".format(got, " (ยังไม่ได้ return ในกรณีนี้)" if got is None else "")))
+    if printed:
+        c.fail("{}() ต้อง return ไม่ใช่ print".format(name), "ฟังก์ชันส่งค่ากลับด้วย return แล้วให้คนเรียกเป็นคน print")
+
+
+def check_letters(c, run, tree, expected, hint):
+    """ANSWERS ที่ตอบเป็นตัวอักษรติดกัน (ไม่สนตัวเล็กใหญ่และช่องว่าง) หรือตัวเลข"""
+    def compare(got, exp):
+        if isinstance(exp, str):
+            return isinstance(got, str) and "".join(got.split()).upper() == exp
+        return type(got) is int and got == exp
+    check_answers(c, run.ns, tree, expected, hint, compare=compare)
+
+
+# --------------------------------------------------------------------------
+# LAB 01–05 · 🟢 ง่าย
+# --------------------------------------------------------------------------
+def lab01(path):
+    c = Checker()
+    run = run_file(path)
+    if must_run(c, run):
+        check_letters(c, run, tree_of(path), {"p1": "ABC", "p2": "C", "p3": "B", "p4": "ABD", "p5": "B", "p6": "AC"},
+                      "ตัดสินเงื่อนไขเป็น True/False ก่อน แล้วดูการเยื้องว่าบรรทัดไหนอยู่ในบล็อก if")
+    return c
+
+
+def lab02(path):
+    c = Checker()
+    if not must_run(c, run_file(path, [20])):
+        return c
+    thanks = "Thank you for your business."
+    over, normal = ["Overweight!", "Fee: 100 baht", thanks], ["Fee: 0 baht", thanks]
+    check_io(c, path, [([50], over), ([20], normal), ([25], normal), ([25.5], over)],
+             "คำว่า \"เกิน 25\" รวม 25 พอดีหรือไม่")
+    tree = tree_of(path)
+    c.check(len(all_ifs(tree)) == 1 and not has_else(tree), "ใช้ if ตัวเดียว ไม่มี else",
+            "fee เริ่มที่ 0 อยู่แล้ว จึงต้องเปลี่ยนค่าเฉพาะตอนที่เกิน")
+    return c
+
+
+def lab03(path):
+    c = Checker()
+    if not must_run(c, run_file(path, [4, 11])):
+        return c
+    even, odd = "Your number is even.", "Your number is odd."
+    child, adult = "Ticket: 50 baht", "Ticket: 100 baht"
+    check_io(c, path, [([4, 11], [even, child]), ([7, 12], [odd, adult]), ([0, 40], [even, adult]), ([-3, 5], [odd, child])],
+             "เลขคู่คือเลขที่หาร 2 แล้วเหลือเศษเท่าไหร่ · ต่ำกว่า 12 รวม 12 หรือไม่")
+    tree = tree_of(path)
+    c.check(sum(1 for n in all_ifs(tree) if n.orelse) >= 2, "ใช้ if-else ทั้งส่วน A และส่วน B",
+            "สองทางเลือกที่ต้องเกิดขึ้นทางใดทางหนึ่งเสมอ ใช้ if-else")
+    return c
+
+
+def lab04(path):
+    c = Checker()
+    if not must_run(c, run_file(path, [80])):
+        return c
+    nice = "Have a nice day"
+    check_io(c, path, [([n], [color, nice]) for n, color in
+                       ((80, "Green"), (21, "Green"), (20, "Yellow"), (11, "Yellow"), (10, "Red"), (0, "Red"))],
+             "ดูค่าที่อยู่ตรงขอบพอดี และดูการเยื้องของบรรทัดสุดท้าย")
+    tree = tree_of(path)
+    c.check(has_elif(tree) and has_else(tree), "ใช้ if-elif-else", "เงื่อนไขที่สองขึ้นต้นด้วย elif และกรณีที่เหลือใช้ else")
+    return c
+
+
+def lab05(path):
+    c = Checker()
+    run = run_file(path, [28])
+    if not must_run(c, run):
+        return c
+    check_answers(c, run.ns, tree_of(path), {"lines_38": 2, "lines_15": 1, "lines_28": 1},
+                  "โค้ดเดิมมี if กี่ชุด และ else เป็นคู่ของ if ตัวไหน")
+    check_io(c, path, [([38], ["hot"]), ([35], ["hot"]), ([28], ["nice"]), ([20], ["nice"]), ([15], ["cold"])],
+             "ทำอย่างไรให้เงื่อนไขทั้งสามอยู่ในชุดเดียวกัน")
+    return c
+
+
+# --------------------------------------------------------------------------
+# LAB 06–10 · 🟡 กลาง
+# --------------------------------------------------------------------------
+def lab06(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    check_answers(c, run.ns, tree_of(path), {"grade_95_before": "D", "grade_40_before": "F"},
+                  "ไล่โค้ดเดิมจากบนลงล่าง หยุดที่เงื่อนไขแรกที่เป็นจริง",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip().upper() == exp)
+    check_calls(c, run.ns, "grade",
+                [((s,), g) for s, g in ((95, "A"), (80, "A"), (79.5, "B"), (70, "B"), (69, "C"), (60, "C"), (59, "D"),
+                                        (50, "D"), (49, "F"), (0, "F"), (100, "A"), (-1, "invalid"), (101, "invalid"))],
+                "เงื่อนไขไหนควรถูกตรวจก่อน")
+    return c
+
+
+def lab07(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    check_answers(c, run.ns, tree_of(path),
+                  {"c1": "always", "c2": "sometimes", "c3": "never", "c4": "always", "c5": "sometimes"},
+                  "แทนค่าน้อยมาก ๆ ตรงกลาง และมากมาก ๆ · and ต้องจริงทั้งคู่ or จริงข้างเดียวก็พอ",
+                  compare=lambda got, exp: isinstance(got, str) and got.strip().lower() == exp)
+    check_calls(c, run.ns, "is_working_age", [((17,), False), ((18,), True), ((40,), True), ((60,), True), ((61,), False)],
+                "ต้องผ่านขอบล่างและขอบบนพร้อมกัน")
+    check_calls(c, run.ns, "should_picnic", [((22, "sunny"), True), ((22, "rainy"), False), ((20, "sunny"), False),
+                                             ((10, "rainy"), False)], "ต้องจริงทั้งสองอย่าง")
+    check_calls(c, run.ns, "ticket_price", [((5, False), 0), ((6, False), 100), ((60, False), 0), ((65, True), 0),
+                                            ((20, True), 50), ((22, True), 50), ((23, True), 100), ((30, False), 100),
+                                            ((4, True), 0)], "กรณีฟรีต้องตรวจก่อนกรณีนักเรียน")
+    return c
+
+
+def lab08(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    tree = tree_of(path)
+    check_calls(c, run.ns, "battery_light",
+                [((80, False), "Green"), ((80, True), "Green"), ((20, True), "Yellow"), ((11, False), "Yellow"),
+                 ((10, True), "Red"), ((10, False), "Blinking red"), ((0, False), "Blinking red")],
+                "low_power_mode มีผลเฉพาะตอนแบตเตอรี่ 10 ลงไป")
+    c.check(has_nested_if(find_func(tree, "battery_light")), "battery_light ใช้ if ซ้อน if",
+            "ในบล็อก else ให้มี if-else อีกชุดที่เยื้องลึกกว่า")
+    check_calls(c, run.ns, "go_out",
+                [((True, True), "take umbrella"), ((True, False), "wear raincoat"),
+                 ((False, True), "enjoy sunny day"), ((False, False), "enjoy sunny day")],
+                "ผลต้องเหมือนโค้ดเดิมทุกกรณี")
+    go = find_func(tree, "go_out")
+    c.check(lambda: bool(all_ifs(go)) and not has_nested_if(go), "go_out เหลือชั้นเดียว ไม่มี if ซ้อน",
+            "ฝนตก และมีร่ม รวมเป็นเงื่อนไขเดียวได้ด้วย and")
+    return c
+
+
+def lab09(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    tree = tree_of(path)
+    check_calls(c, run.ns, "is_even", [((4,), True), ((7,), False), ((0,), True)])
+    check_calls(c, run.ns, "is_weekend", [(("sat",), True), (("sun",), True), (("mon",), False)],
+                "ต้องเขียน day == ให้ครบทั้งสองข้างของ or")
+    check_calls(c, run.ns, "is_passed", [((50, True), True), ((80, False), False), ((49, True), False), ((10, False), False)])
+    check_calls(c, run.ns, "can_enter", [((18, False), True), ((30, True), False), ((17, False), False), ((10, True), False)])
+    check_calls(c, run.ns, "outside_range", [((9,), True), ((10,), False), ((15,), False), ((20,), False), ((21,), True)])
+    c.check(not has_node(tree, ast.If) and not has_node(tree, ast.IfExp), "ไม่มี if ในไฟล์",
+            "การเปรียบเทียบให้ True/False อยู่แล้ว ส่งกลับด้วย return ได้เลย")
+
+    def no_bool_compare():
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Compare) and any(isinstance(s, ast.Constant) and isinstance(s.value, bool)
+                                                  for s in [n.left] + n.comparators):
+                return False
+        return True
+    c.check(no_bool_compare, "ไม่เทียบกับ True / False ตรง ๆ", "ตัวแปรที่เป็น bool ใช้เป็นเงื่อนไขได้เลย ถ้าต้องการกลับค่าใช้ not")
+    rng = find_func(tree, "outside_range")
+    c.check(lambda: not any(isinstance(n, ast.Not) for n in ast.walk(rng)), "outside_range ไม่ใช้ not",
+            "อยู่นอกช่วง 10–20 แปลว่าอยู่ทางไหนของ 10 หรืออยู่ทางไหนของ 20")
+    return c
+
+
+def lab10(path):
+    c = Checker()
+    if not must_run(c, run_file(path, [25, "C"])):
+        return c
+    err = ["Error: unknown unit"]
+    check_io(c, path, [([25, "C"], ["25.0 C = 77.0 F"]), ([77, "F"], ["77.0 F = 25.0 C"]),
+                       ([100, "c"], ["100.0 C = 212.0 F"]), ([-40, "f"], ["-40.0 F = -40.0 C"]),
+                       ([36.6, "C"], ["36.6 C = 97.9 F"]), ([25, "K"], err), ([25, ""], err)],
+             "เช็กตัวใหญ่และตัวเล็กให้ครบทั้งสองข้างของ or")
+    tree = tree_of(path)
+    c.check(has_elif(tree) and has_else(tree), "ใช้ if-elif-else", "3 ทาง: C · F · อื่น ๆ")
+    return c
+
+
+# --------------------------------------------------------------------------
+# LAB 11–15 · 🔴 ยาก
+# --------------------------------------------------------------------------
+def lab11(path):
+    c = Checker()
+    run = run_file(path)
+    if must_run(c, run):
+        check_letters(c, run, tree_of(path),
+                      {"q1": "C", "q2": "ACD", "q3": "B", "q4": "C", "q5": "BC", "q6": "B", "q7": 80, "q8": 119},
+                      "เขียน True/False กำกับทุกเงื่อนไข แล้วดูว่า else เยื้องตรงกับ if ตัวไหน")
+    return c
+
+
+def lab12(path):
+    c = Checker()
+    run = run_file(path, [8, "/", 2])
+    if not must_run(c, run):
+        return c
+    zero, unknown = "cannot divide by zero", "unknown operator"
+    check_calls(c, run.ns, "calculate", [((8, "+", 2), 10), ((8, "-", 2), 6), ((8, "*", 2), 16), ((8, "/", 2), 4.0),
+                                         ((0, "/", 5), 0.0), ((8, "/", 0), zero), ((8, "*", 0), 0),
+                                         ((8, "?", 2), unknown), ((8, "%", 0), unknown)],
+                "b เป็น 0 มีปัญหาเฉพาะตอนหาร")
+    check_io(c, path, [([8, "/", 2], ["4.0"]), ([1.5, "+", 2], ["3.5"]), ([8, "/", 0], [zero]), ([8, "?", 2], [unknown])],
+             "ท้ายไฟล์รับ 3 ค่าตามลำดับ a, op, b แล้ว print(calculate(a, op, b))")
+    return c
+
+
+def lab13(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run, "มี SyntaxError 2 จุด แก้จุดแรกแล้วรันใหม่จะเห็นจุดที่สอง"):
+        return c
+    ns = run.ns
+    for name, cases, hint in (
+            ("is_zero", [((0,), True), ((3,), False)], "เทียบเท่ากันใช้เครื่องหมายอะไร"),
+            ("shipping", [((500,), 0), ((499,), 40)], "ครบ 500 พอดีส่งฟรี"),
+            ("shirt_size", [((175,), "L"), ((170,), "L"), ((155,), "M"), ((150,), "M"), ((140,), "S")],
+             "175 ผ่านเงื่อนไขไหนก่อน"),
+            ("is_vowel", [(("a",), True), (("e",), True), (("u",), True), (("b",), False)],
+             "\"e\" เฉย ๆ เป็นข้อความไม่ว่าง ถือว่าจริงหรือเท็จ"),
+            ("discount", [((1500,), 10), ((1000,), 5), ((800,), 5), ((500,), 0), ((300,), 0)],
+             "1500 ผ่านทั้งสองเงื่อนไข ค่า rate สุดท้ายคืออะไร"),
+            ("can_drive", [((20, False), False), ((20, True), True), ((15, True), False), ((15, False), False)],
+             "ต้องครบทั้งสองอย่าง หรืออย่างใดอย่างหนึ่ง"),
+            ("water_state", [((0,), "ice"), ((-5,), "ice"), ((50,), "water"), ((100,), "steam")], "ดูที่ 0 องศาพอดี")):
+        check_calls(c, ns, name, cases, hint)
+    return c
+
+
+def lab14(path):
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    check_calls(c, run.ns, "electric_bill", [((0,), 0), ((50,), 150), ((51,), 154), ((60,), 190), ((150,), 550),
+                                             ((151,), 555), ((200,), 800), ((-5,), "invalid")],
+                "คิดขั้นที่เต็มแล้วให้ครบก่อน แล้วบวกเฉพาะหน่วยที่เกิน")
+    check_calls(c, run.ns, "final_bill", [((200, True), 720.0), ((200, False), 760.0), ((60, True), 190), ((60, False), 190),
+                                          ((151, True), 499.5), ((-5, True), "invalid"), ((-5, False), "invalid")],
+                "ใช้ค่าไฟก่อนลดตัดสินว่าเกิน 500 หรือไม่ · ตรวจ \"invalid\" ก่อนเทียบกับตัวเลข")
+    c.check(lambda: "electric_bill" in called_names(find_func(tree_of(path), "final_bill")),
+            "final_bill เรียกใช้ electric_bill", "เก็บผลของ electric_bill(units) ไว้ในตัวแปรก่อน")
+    return c
+
+
+ODD_ANSWER = "zzz"          # คำตอบมั่วที่ไม่มีเกมไหนรู้จัก
+MAX_QUESTIONS, MAX_RUNS = 8, 600
+
+
+def game_options(tree):
+    """คำตอบที่เกมรู้จัก = ข้อความที่ถูกนำไปเปรียบเทียบในโค้ด"""
+    found = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Compare):
+            for side in [n.left] + list(n.comparators):
+                for k in ast.walk(side):
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str) and k.value not in found:
+                        found.append(k.value)
+    return found
+
+
+def play_all(path, options):
+    """ลองเล่นทุกเส้นทาง คืน [(คำตอบที่พิมพ์, Run)] และบอกว่าเส้นทางมากเกินไปไหม"""
+    finished, queue, runs = [], [()], 0
+    while queue:
+        answers = queue.pop(0)
+        if runs >= MAX_RUNS:
+            return finished, True
+        runs += 1
+        run = run_file(path, answers)
+        if isinstance(run.error, EOFError):            # เกมยังถามต่อ
+            if len(answers) >= MAX_QUESTIONS:
+                return finished, True
+            queue.extend(answers + (o,) for o in options + [ODD_ANSWER])
+        else:
+            finished.append((answers, run))
+    return finished, False
+
+
+def lab15(path):
+    c = Checker()
+    tree = tree_of(path)
+    if tree is None:
+        must_run(c, run_file(path))
+        return c
+    options = game_options(tree)
+    if not c.check(bool(options), "เกมเทียบคำตอบของผู้เล่นกับข้อความในโค้ด", "เช่น if choice == \"left\":"):
+        return c
+    paths, too_many = play_all(path, options)
+    if too_many:
+        c.fail("เกมมีเส้นทางมากหรือยาวเกินไปจนตรวจไม่หมด",
+               "ลดเหลือไม่เกิน {} คำถามต่อเส้นทาง และเช็กว่าไม่มีการถามวนไม่รู้จบ".format(MAX_QUESTIONS))
+        return c
+
+    def show(answers):
+        return " → ".join(a if a != ODD_ANSWER else "(พิมพ์มั่ว)" for a in answers) or "(ไม่มีคำถาม)"
+
+    crashed = [(a, r) for a, r in paths if r.error is not None]
+    c.check(not crashed, "เล่นครบทุกเส้นทางแล้วไม่พัง ({} เส้นทาง)".format(len(paths)),
+            "พังเมื่อตอบ {} → {}".format(show(crashed[0][0]), describe_error(crashed[0][1].error)) if crashed else "")
+    ok_paths = [(a, r) for a, r in paths if r.error is None]
+    c.check(any(len(a) >= 2 for a, _ in ok_paths), "มีเส้นทางที่ถามผู้เล่นอย่างน้อย 2 ครั้ง",
+            "ใส่ input() อีกครั้งไว้ในบล็อกของคำตอบแรก")
+    c.check(bool(all_ifs(tree)) and has_elif(tree) and has_else(tree), "ใช้ if, elif, else ครบ")
+    c.check(has_nested_if(tree), "มี if ซ้อน if", "คำถามที่สองและ if ของมันอยู่ข้างในบล็อกของคำตอบแรก")
+
+    endings, bad = set(), None
+    for a, r in ok_paths:
+        mine = [ln.strip() for ln in r.lines if ln.strip().startswith("ENDING:")]
+        endings.update(mine)
+        if len(mine) != 1 and bad is None:
+            bad = (a, len(mine))
+    c.check(bad is None, "ทุกเส้นทางมีบรรทัด ENDING: พอดี 1 บรรทัด",
+            "เมื่อตอบ {} ได้ ENDING: {} บรรทัด · ถ้าเป็นคำตอบมั่ว ให้รับมือด้วย else".format(show(bad[0]), bad[1]) if bad else "")
+    c.check(len(endings) >= 4, "มีตอนจบไม่ซ้ำกันอย่างน้อย 4 แบบ (ตอนนี้ {})".format(len(endings)))
+    last = {r.lines[-1].strip() if r.lines else "" for _, r in ok_paths}
+    c.check(len(last) == 1 and not any(ln.startswith("ENDING:") or not ln for ln in last),
+            "บรรทัดสุดท้ายเหมือนกันทุกเส้นทาง", "พิมพ์ปิดท้ายนอก if ทั้งหมด โดยไม่เยื้อง")
+    return c
+
+
+# --------------------------------------------------------------------------
+EASY, MID, HARD = "🟢", "🟡", "🔴"
+LABS = {
+    1: (EASY, "if ทำหรือข้าม ทายผล", "lab01_predict_if.py", lab01),
+    2: (EASY, "ค่าปรับกระเป๋า if ทางเดียว", "lab02_luggage_fee.py", lab02),
+    3: (EASY, "คู่คี่และราคาตั๋ว if-else", "lab03_even_ticket.py", lab03),
+    4: (EASY, "ไฟแบตเตอรี่ if-elif-else", "lab04_battery_light.py", lab04),
+    5: (EASY, "if แยกกัน กับ elif", "lab05_one_answer_only.py", lab05),
+    6: (MID, "ตัดเกรด ลำดับเงื่อนไข", "lab06_grade_order.py", lab06),
+    7: (MID, "รวมเงื่อนไขด้วย and / or", "lab07_and_or_trap.py", lab07),
+    8: (MID, "if ซ้อน if และการคลี่ออก", "lab08_nested_if.py", lab08),
+    9: (MID, "ย่อเงื่อนไขให้สั้น", "lab09_simplify.py", lab09),
+    10: (MID, "แปลงอุณหภูมิ C / F", "lab10_temperature_menu.py", lab10),
+    11: (HARD, "ไล่โค้ด แนวข้อสอบ", "lab11_trace_quiz.py", lab11),
+    12: (HARD, "เครื่องคิดเลขที่ไม่พัง", "lab12_calculator.py", lab12),
+    13: (HARD, "ล่าบั๊กเงื่อนไข 7 ตัว", "lab13_debug_hunt.py", lab13),
+    14: (HARD, "ค่าไฟขั้นบันได", "lab14_electric_tiers.py", lab14),
+    15: (HARD, "เกมผจญภัย", "lab15_adventure_game.py", lab15),
+}
+
+
+def run_lab(n, folder):
+    level, title, fname, fn = LABS[n]
+    path = folder / fname
+    print("\n{} LAB {:02d} · {}  ({})".format(level, n, title, path.relative_to(HERE.parent)))
+    if not path.exists():
+        print("  ❌ ไม่พบไฟล์")
+        return False
+    c = fn(path)
+    for ok, msg, hint in c.items:
+        print("  {} {}".format("✅" if ok else "❌", msg))
+        if not ok and hint:
+            print("      💡 " + hint)
+    done = sum(ok for ok, _, _ in c.items)
+    print("  ผล: {}/{} ข้อย่อย → {}".format(done, len(c.items), "ผ่าน 🎉" if c.passed else "ยังไม่ผ่าน"))
+    return c.passed
+
+
+def main(argv):
+    folder = SOL_DIR if "--solution" in argv else LAB_DIR
+    args = [a for a in argv if not a.startswith("--")]
+    if not args:
+        print(__doc__)
+        return 0
+    if args == ["all"]:
+        nums = list(LABS)
+    else:
+        unknown = [a for a in args if not a.isdigit() or int(a) not in LABS]
+        if unknown:
+            print("❌ ไม่มี LAB {} · บทนี้มี LAB 1–{}".format(", ".join(unknown), len(LABS)))
+            return 2
+        nums = [int(a) for a in args]
+    results = {n: run_lab(n, folder) for n in nums}
+    if len(nums) > 1:
+        print("\n" + "=" * 46)
+        print("สรุปคะแนน")
+        for level, name in ((EASY, "ง่าย  LAB 01–05"), (MID, "กลาง LAB 06–10"), (HARD, "ยาก  LAB 11–15")):
+            ns = [n for n in results if LABS[n][0] == level]
+            if ns:
+                marks = " ".join("{:02d}{}".format(n, "✅" if results[n] else "·") for n in ns)
+                print("{} {}  {}/{}   {}".format(level, name, sum(results[n] for n in ns), len(ns), marks))
+        print("รวม {}/{} LAB".format(sum(results.values()), len(results)))
+    return 0 if all(results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
