@@ -5,6 +5,7 @@
     python check.py 1            ตรวจ LAB 1
     python check.py 1 2 3        ตรวจหลาย LAB
     python check.py all          ตรวจทั้ง 15 LAB + สรุปคะแนน
+    python check.py 2b 2c 2d 2e 2f   ตรวจชุดฝึก LAB 02 วันที่ 19 ธ.ค. 2026 (labs/lab_19_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -164,6 +165,42 @@ def lab02(path):
     tree = tree_of(path)
     c.check(len(all_ifs(tree)) == 1 and not has_else(tree), "ใช้ if ตัวเดียว ไม่มี else",
             "fee เริ่มที่ 0 อยู่แล้ว จึงต้องเปลี่ยนค่าเฉพาะตอนที่เกิน")
+    return c
+
+
+LAB02_SPECS = {
+    # ชุดฝึก if ทางเดียว · first = input ชุดแรก · cases = [(input, บรรทัดที่ต้องได้)] · hint = คำใบ้เรื่องค่าตรงขอบ
+    "2b": dict(first=[250], hint="\"ไม่เกิน 300\" รวม 300 พอดีหรือไม่",
+               cases=[(x, (["Small order!"] if small else []) + ["Shipping: {} baht".format(40 if small else 0),
+                                                                "Thank you for shopping."])
+                      for x, small in ((250, True), (300, True), (300.5, False), (800, False))]),
+    "2c": dict(first=[3], hint="\"เกิน 2 ชั่วโมง\" รวม 2 ชั่วโมงพอดีหรือไม่",
+               cases=[(x, (["Over time limit!"] if over else []) + ["Fine: {} baht".format(50 if over else 0), "Drive safely."])
+                      for x, over in ((3, True), (2.5, True), (2, False), (1, False))]),
+    "2d": dict(first=[1500], hint="\"ตั้งแต่ 1000\" รวม 1000 พอดีหรือไม่",
+               cases=[(x, (["Member discount!"] if x >= 1000 else []) +
+                       ["Discount: {} baht".format(100 if x >= 1000 else 0), "Pay: {} baht".format(x - 100 if x >= 1000 else x)])
+                      for x in (1500, 1000, 999, 200)]),
+    "2e": dict(first=[38.2], hint="\"ตั้งแต่ 37.5\" รวม 37.5 พอดีหรือไม่ · ค่าใหม่ของ room เป็นข้อความ ต้องมีเครื่องหมายคำพูด",
+               cases=[(x, (["High temperature!"] if hot else []) + ["Room: " + ("Isolation" if hot else "General"),
+                                                                    "Please wait for your queue."])
+                      for x, hot in ((38.2, True), (37.5, True), (37.4, False), (36.5, False))]),
+    "2f": dict(first=[4], hint="\"ไม่ถึง 10\" รวม 10 พอดีหรือไม่",
+               cases=[(x, (["Minimum charge applied."] if x < 10 else []) +
+                       ["Bill: {} baht".format(max(x * 10, 100) if x < 10 else x * 10), "Pay before the 15th."])
+                      for x in (4, 9, 10, 25)]),
+}
+
+
+def check_one_way(path, spec):
+    """ชุดฝึก if ทางเดียว: ผลต้องถูกทุกชุด รวมค่าตรงขอบ และใช้ if ตัวเดียว ไม่มี else"""
+    c = Checker()
+    if not must_run(c, run_file(path, spec["first"])):
+        return c
+    check_io(c, path, [([x], lines) for x, lines in spec["cases"]], spec["hint"])
+    tree = tree_of(path)
+    c.check(len(all_ifs(tree)) == 1 and not has_else(tree), "ใช้ if ตัวเดียว ไม่มี else",
+            "ค่าปกติตั้งไว้ก่อน if แล้ว จึงเปลี่ยนค่าเฉพาะตอนที่เงื่อนไขจริง")
     return c
 
 
@@ -470,10 +507,27 @@ LABS = {
 }
 
 
+# ชุดฝึกเพิ่มเติม (ไม่นับใน all) อยู่ในโฟลเดอร์ย่อยตามวันที่
+EXTRA = {
+    # ชุดวันที่ 19 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_19_12_2026/ (if ทางเดียว ต่อจาก LAB 02)
+    "2b": (EASY, "if ทางเดียว ชุดเพิ่มเติม 1 ค่าส่งของออนไลน์", "lab_19_12_2026/lab02b_shipping_fee.py",
+           lambda path: check_one_way(path, LAB02_SPECS["2b"])),
+    "2c": (EASY, "if ทางเดียว ชุดเพิ่มเติม 2 จอดรถเกินเวลา", "lab_19_12_2026/lab02c_parking_fine.py",
+           lambda path: check_one_way(path, LAB02_SPECS["2c"])),
+    "2d": (EASY, "if ทางเดียว ชุดเพิ่มเติม 3 ส่วนลดสมาชิก", "lab_19_12_2026/lab02d_member_discount.py",
+           lambda path: check_one_way(path, LAB02_SPECS["2d"])),
+    "2e": (EASY, "if ทางเดียว ชุดเพิ่มเติม 4 วัดไข้ก่อนเข้าคลินิก", "lab_19_12_2026/lab02e_fever_check.py",
+           lambda path: check_one_way(path, LAB02_SPECS["2e"])),
+    "2f": (EASY, "if ทางเดียว ชุดเพิ่มเติม 5 ค่าน้ำขั้นต่ำ", "lab_19_12_2026/lab02f_water_bill.py",
+           lambda path: check_one_way(path, LAB02_SPECS["2f"])),
+}
+
+
 def run_lab(n, folder):
-    level, title, fname, fn = LABS[n]
+    level, title, fname, fn = LABS[n] if n in LABS else EXTRA[n]
     path = folder / fname
-    print("\n{} LAB {:02d} · {}  ({})".format(level, n, title, path.relative_to(HERE.parent)))
+    label = n.zfill(3) if isinstance(n, str) else "{:02d}".format(n)
+    print("\n{} LAB {} · {}  ({})".format(level, label, title, path.relative_to(HERE.parent)))
     if not path.exists():
         print("  ❌ ไม่พบไฟล์")
         return False
@@ -496,20 +550,25 @@ def main(argv):
     if args == ["all"]:
         nums = list(LABS)
     else:
-        unknown = [a for a in args if not a.isdigit() or int(a) not in LABS]
+        unknown = [a for a in args if a.lower() not in EXTRA and not (a.isdigit() and int(a) in LABS)]
         if unknown:
-            print("❌ ไม่มี LAB {} · บทนี้มี LAB 1–{}".format(", ".join(unknown), len(LABS)))
+            print("❌ ไม่มี LAB {} · บทนี้มี LAB 1–{} และชุดเพิ่มเติม {}".format(
+                ", ".join(unknown), len(LABS), " ".join(EXTRA)))
             return 2
-        nums = [int(a) for a in args]
+        nums = [a.lower() if a.lower() in EXTRA else int(a) for a in args]
     results = {n: run_lab(n, folder) for n in nums}
     if len(nums) > 1:
         print("\n" + "=" * 46)
         print("สรุปคะแนน")
         for level, name in ((EASY, "ง่าย  LAB 01–05"), (MID, "กลาง LAB 06–10"), (HARD, "ยาก  LAB 11–15")):
-            ns = [n for n in results if LABS[n][0] == level]
+            ns = [n for n in results if n in LABS and LABS[n][0] == level]
             if ns:
                 marks = " ".join("{:02d}{}".format(n, "✅" if results[n] else "·") for n in ns)
                 print("{} {}  {}/{}   {}".format(level, name, sum(results[n] for n in ns), len(ns), marks))
+        extra = [n for n in results if n in EXTRA]
+        if extra:
+            marks = " ".join("{}{}".format(n, "✅" if results[n] else "·") for n in extra)
+            print("➕ ชุดเพิ่มเติม       {}/{}   {}".format(sum(results[n] for n in extra), len(extra), marks))
         print("รวม {}/{} LAB".format(sum(results.values()), len(results)))
     return 0 if all(results.values()) else 1
 

@@ -190,6 +190,124 @@ print("Thank you for your business.")
 
 </details>
 
+### ➕ LAB 02 ชุดวันที่ 19 ธ.ค. 2026 · `if` ทางเดียว อีก 5 ข้อ (โฟลเดอร์ `labs/lab_19_12_2026/`)
+
+รูปแบบเดียวกับ LAB 02 ทุกข้อ ทำเมื่อยังไม่คล่อง หรือให้เป็นการบ้าน
+
+| ขั้น | ทำอะไร | ตัวอย่างจาก LAB 02 |
+|---|---|---|
+| 1 | ตั้งค่าปกติไว้ก่อน (ไฟล์โจทย์ให้มาแล้ว) | `fee = 0` |
+| 2 | เขียน `if` ตัวเดียว ไม่มี `else` | `if weight > 25:` |
+| 3 | ในบล็อก: พิมพ์ข้อความ แล้วเปลี่ยนค่า | `print("Overweight!")` และ `fee = 100` |
+| 4 | 2 บรรทัดสุดท้ายห้ามเยื้อง | ทำทุกครั้ง |
+
+ความยากของแต่ละข้ออยู่ที่ **เลือกเครื่องหมายให้ตรงกับคำในโจทย์** 5 ข้อนี้ใช้ครบทั้ง `<` `<=` `>` `>=` ตัวตรวจจะลองค่าตรงขอบให้ทุกข้อ (ทบทวนตารางคำในโจทย์ใน [ทฤษฎี T5](../01_theory/README.md#t5-ลำดับเงื่อนไข-ค่าตรงขอบ-และ-if-แยกกัน))
+
+| ชุด | ไฟล์ | คำในโจทย์ | ตรวจ |
+|---|---|---|---|
+| 2b ค่าส่งของออนไลน์ | `lab02b_shipping_fee.py` | ไม่เกิน 300 (`<=`) | `python check.py 2b` |
+| 2c จอดรถเกินเวลา | `lab02c_parking_fine.py` | เกิน 2 (`>`) | `python check.py 2c` |
+| 2d ส่วนลดสมาชิก | `lab02d_member_discount.py` | ตั้งแต่ 1000 (`>=`) | `python check.py 2d` |
+| 2e วัดไข้ก่อนเข้าคลินิก | `lab02e_fever_check.py` | ตั้งแต่ 37.5 (`>=`) | `python check.py 2e` |
+| 2f ค่าน้ำขั้นต่ำ | `lab02f_water_bill.py` | ไม่ถึง 10 (`<`) | `python check.py 2f` |
+
+ตรวจทั้ง 5 ชุดพร้อมกัน `python check.py 2b 2c 2d 2e 2f` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 2b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+total = float(input("Order total (baht): "))
+shipping = 0
+
+if total <= 300:
+    print("Small order!")
+    shipping = 40
+
+print("Shipping:", shipping, "baht")
+print("Thank you for shopping.")
+```
+
+**💡 ทำไม** 300 พอดี **โดน** ค่าส่ง เพราะ "ไม่เกิน" รวม 300 ด้วย
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 2c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+hours = float(input("Parking hours: "))
+fine = 0
+
+if hours > 2:
+    print("Over time limit!")
+    fine = 50
+
+print("Fine:", fine, "baht")
+print("Drive safely.")
+```
+
+**💡 ทำไม** 2 ชั่วโมงพอดี **ไม่โดน** ปรับ เพราะ "เกิน" ไม่รวม 2
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 2d (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+total = int(input("Total (baht): "))
+discount = 0
+
+if total >= 1000:
+    print("Member discount!")
+    discount = 100
+
+print("Discount:", discount, "baht")
+print("Pay:", total - discount, "baht")
+```
+
+**💡 ทำไม** 1000 พอดี **ได้** ส่วนลด · บรรทัด Pay ใช้ค่า discount ล่าสุดคำนวณ จึงได้ยอดที่ถูกเองโดยไม่ต้องแก้
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 2e (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+temp = float(input("Body temperature: "))
+room = "General"
+
+if temp >= 37.5:
+    print("High temperature!")
+    room = "Isolation"
+
+print("Room:", room)
+print("Please wait for your queue.")
+```
+
+**💡 ทำไม** ค่าใหม่ของ `room` เป็นข้อความ ต้องมีเครื่องหมายคำพูด ถ้าเขียน `room = Isolation` จะเกิด NameError
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 2f (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+units = int(input("Water units: "))
+bill = units * 10
+
+if units < 10:
+    print("Minimum charge applied.")
+    bill = 100
+
+print("Bill:", bill, "baht")
+print("Pay before the 15th.")
+```
+
+**💡 ทำไม** ค่าปกติไม่ใช่ 0 แต่เป็นค่าที่คำนวณไว้ก่อน (`units * 10`) · 10 หน่วยพอดีได้ 100 บาทเท่ากัน แต่ **ไม่ขึ้น** ข้อความขั้นต่ำ เพราะ "ไม่ถึง" ไม่รวม 10
+
+</details>
+
 ---
 
 ## LAB 03 · เลขคู่เลขคี่ และราคาตั๋ว 🟢
@@ -1318,6 +1436,7 @@ print("Thank you for playing!")
 │  ├─ review.py            # รีวิวละเอียด (ใช้เครื่องมือร่วมกับบท 01)
 │  ├─ reports/             # (สร้างเมื่อใช้ --md) ไม่ขึ้น git
 │  └─ labs/lab01…lab15     # ไฟล์โจทย์ 15 ไฟล์
-├─ _solution/              # เฉลย 15 ไฟล์ (ดูหลังทำเสร็จ)
+│     └─ lab_19_12_2026/   # ชุดวันที่ 19 ธ.ค. 2026: LAB 02b–02f if ทางเดียว
+├─ _solution/              # เฉลย 15 ไฟล์ + lab_19_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

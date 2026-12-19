@@ -181,6 +181,10 @@ def main(argv):
     if not args:
         print(__doc__)
         return 0
+    extra = [a for a in args if a.lower() in check.EXTRA]
+    if extra:
+        print("ℹ️ ชุดเพิ่มเติม {} ใช้ตัวตรวจ: python check.py {}".format(" ".join(extra), " ".join(extra)))
+        return 2
     unknown = [a for a in args if a != "all" and not (a.isdigit() and int(a) in check.LABS)]
     if unknown:
         print("❌ ไม่มี LAB {} · บทนี้มี LAB 1–{}".format(", ".join(unknown), len(check.LABS)))
