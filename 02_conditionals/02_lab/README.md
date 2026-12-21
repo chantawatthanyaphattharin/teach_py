@@ -308,6 +308,33 @@ print("Pay before the 15th.")
 
 </details>
 
+### ➕ LAB 02 ชุดวันที่ 21 ธ.ค. 2026 · `if` ทางเดียว อีก 1 ข้อ (โฟลเดอร์ `labs/lab_21_12_2026/`)
+
+รูปแบบเดียวกับ LAB 02 แต่ครั้งนี้เทียบ**ข้อความ**ด้วย `!=` ("ไม่ตรงกับ")
+
+| ชุด | ไฟล์ | คำในโจทย์ | ตรวจ |
+|---|---|---|---|
+| 2g ใส่รหัส ATM | `lab02g_atm_pin.py` | ไม่ตรงกับ 4321 (`!=`) | `python check.py 2g` |
+
+<details>
+<summary>✅ เฉลยชุด 2g (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+pin = input("PIN: ")
+tries_left = 3
+
+if pin != "4321":
+    print("Wrong PIN!")
+    tries_left = 2
+
+print("Tries left:", tries_left)
+print("Please take your card.")
+```
+
+**💡 ทำไม** `input()` ให้ `str` เสมอ ถ้าเขียน `pin != 4321` (ตัวเลข ไม่มีเครื่องหมายคำพูด) จะเป็น `True` ทุกครั้ง เพราะ `"4321"` กับ `4321` คนละชนิด ใส่รหัสถูกก็ยังขึ้น Wrong PIN!
+
+</details>
+
 ---
 
 ## LAB 03 · เลขคู่เลขคี่ และราคาตั๋ว 🟢
@@ -373,6 +400,65 @@ print("Ticket:", price, "baht")
 ```
 
 **💡 ทำไม** ส่วน B ให้แต่ละทางแค่กำหนดค่า `price` แล้ว `print` ครั้งเดียวข้างนอก ถ้าวันหลังจะแก้ข้อความก็แก้จุดเดียว
+
+</details>
+
+### ➕ LAB 03 ชุดวันที่ 21 ธ.ค. 2026 · `if-else` สองทาง อีก 2 ข้อ (โฟลเดอร์ `labs/lab_21_12_2026/`)
+
+รูปแบบเดียวกับ LAB 03 ทุกข้อ: ส่วน A ใช้ `%` เช็กการหารลงตัว ส่วน B ใช้ค่าตรงขอบเลือกค่าให้ตัวแปร แล้ว `print` ครั้งเดียวข้างนอก
+
+| ชุด | ไฟล์ | ส่วน A | ส่วน B | ตรวจ |
+|---|---|---|---|---|
+| 3b หาร 5 ลงตัว และตั๋วสวนสัตว์ | `lab03b_zoo_ticket.py` | หาร 5 ลงตัวไหม | อายุตั้งแต่ 60 (`>=`) จ่าย 30 นอกนั้น 80 | `python check.py 3b` |
+| 3c เลขลงท้ายด้วย 0 และผลสอบ | `lab03c_round_pass.py` | ลงท้ายด้วย 0 ไหม | คะแนนตั้งแต่ 50 (`>=`) ได้ `"Pass"` นอกนั้น `"Fail"` | `python check.py 3c` |
+
+<details>
+<summary>✅ เฉลยชุด 3b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+num = int(input("Enter a number: "))
+
+if num % 5 == 0:
+    print("Divisible by 5.")
+else:
+    print("Not divisible by 5.")
+
+age = int(input("Age: "))
+
+if age >= 60:
+    fee = 30
+else:
+    fee = 80
+
+print("Zoo ticket:", fee, "baht")
+```
+
+**💡 ทำไม** หารลงตัว = เศษเป็น 0 ใช้แบบเดียวกับเลขคู่ใน LAB 03 แค่เปลี่ยน 2 เป็น 5 · 60 พอดีได้ราคา 30 เพราะ "ตั้งแต่" รวม 60
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 3c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+num = int(input("Enter a number: "))
+
+if num % 10 == 0:
+    print("Round number.")
+else:
+    print("Not a round number.")
+
+score = float(input("Score: "))
+
+if score >= 50:
+    result = "Pass"
+else:
+    result = "Fail"
+
+print("Result:", result)
+```
+
+**💡 ทำไม** เลขที่ลงท้ายด้วย 0 คือเลขที่หาร 10 ลงตัว (0 กับ -30 ก็นับ) · `"Pass"` ต้องมีเครื่องหมายคำพูด ไม่อย่างนั้น Python จะหาตัวแปรชื่อ Pass แล้วพัง (NameError)
 
 </details>
 
@@ -444,6 +530,58 @@ print("Have a nice day")      # ไม่เยื้อง = อยู่นอ
 ```
 
 **💡 ทำไม** ไม่ต้องเขียน `elif battery_level > 10 and battery_level <= 20` เพราะมาถึง `elif` ได้ก็แปลว่าไม่เกิน 20 แล้ว
+
+</details>
+
+### ➕ LAB 04 ชุดวันที่ 21 ธ.ค. 2026 · `if-elif-else` หลายทาง อีก 2 ข้อ (โฟลเดอร์ `labs/lab_21_12_2026/`)
+
+รูปแบบเดียวกับ LAB 04: เลือกได้ทางเดียวจาก 3 ทาง แล้วพิมพ์บรรทัดปิดท้ายทุกครั้ง ตัวตรวจลองค่าตรงขอบทุกขอบ
+
+| ชุด | ไฟล์ | ไล่เงื่อนไข | ตรวจ |
+|---|---|---|---|
+| 4b ค่าฝุ่น PM2.5 | `lab04b_air_quality.py` | จากมากไปน้อยด้วย `>` เหมือน LAB 04 (ขอบ 75 และ 37) | `python check.py 4b` |
+| 4c ค่าส่งพัสดุตามน้ำหนัก | `lab04c_parcel_rate.py` | จากน้อยไปมากด้วย `<` (ขอบ 1 และ 5) | `python check.py 4c` |
+
+ตรวจทุกข้อของวันนี้พร้อมกัน `python check.py 2g 3b 3c 4b 4c` (ไม่นับรวมใน `python check.py all`)
+
+<details>
+<summary>✅ เฉลยชุด 4b (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+pm25 = int(input("PM2.5: "))
+
+if pm25 > 75:
+    print("Unhealthy")
+elif pm25 > 37:
+    print("Moderate")
+else:
+    print("Good")
+
+print("Check the air every day")
+```
+
+**💡 ทำไม** มาถึง `elif` ได้แปลว่าไม่เกิน 75 แล้ว จึงไม่ต้องเขียน `and pm25 <= 75` · 75 พอดีเป็น Moderate และ 37 พอดีเป็น Good
+
+</details>
+
+<details>
+<summary>✅ เฉลยชุด 4c (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+```python
+weight = float(input("Parcel weight (kg): "))
+
+if weight < 1:
+    shipping = 30
+elif weight < 5:
+    shipping = 60
+else:
+    shipping = 120
+
+print("Shipping:", shipping, "baht")
+print("Thank you")
+```
+
+**💡 ทำไม** ไล่จากน้อยไปมากก็ได้ ขอแค่เครื่องหมายตรงกับคำในโจทย์ · "น้อยกว่า 1" ไม่รวม 1 จึงใช้ `<` · มาถึง `elif` แปลว่าหนักตั้งแต่ 1 แล้ว · ถ้าเขียน `weight <= 1` 1 กก. พอดีจะได้ 30 ผิดโจทย์
 
 </details>
 
@@ -1436,7 +1574,8 @@ print("Thank you for playing!")
 │  ├─ review.py            # รีวิวละเอียด (ใช้เครื่องมือร่วมกับบท 01)
 │  ├─ reports/             # (สร้างเมื่อใช้ --md) ไม่ขึ้น git
 │  └─ labs/lab01…lab15     # ไฟล์โจทย์ 15 ไฟล์
-│     └─ lab_19_12_2026/   # ชุดวันที่ 19 ธ.ค. 2026: LAB 02b–02f if ทางเดียว
-├─ _solution/              # เฉลย 15 ไฟล์ + lab_19_12_2026/ (ดูหลังทำเสร็จ)
+│     ├─ lab_19_12_2026/   # ชุดวันที่ 19 ธ.ค. 2026: LAB 02b–02f if ทางเดียว
+│     └─ lab_21_12_2026/   # ชุดวันที่ 21 ธ.ค. 2026: LAB 02g · 03b–03c · 04b–04c
+├─ _solution/              # เฉลย 15 ไฟล์ + lab_19_12_2026/ lab_21_12_2026/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

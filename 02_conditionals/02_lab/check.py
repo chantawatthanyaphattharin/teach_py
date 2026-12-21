@@ -6,6 +6,7 @@
     python check.py 1 2 3        ตรวจหลาย LAB
     python check.py all          ตรวจทั้ง 15 LAB + สรุปคะแนน
     python check.py 2b 2c 2d 2e 2f   ตรวจชุดฝึก LAB 02 วันที่ 19 ธ.ค. 2026 (labs/lab_19_12_2026/)
+    python check.py 2g 3b 3c 4b 4c   ตรวจชุดฝึกวันที่ 21 ธ.ค. 2026 (labs/lab_21_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -189,6 +190,12 @@ LAB02_SPECS = {
                cases=[(x, (["Minimum charge applied."] if x < 10 else []) +
                        ["Bill: {} baht".format(max(x * 10, 100) if x < 10 else x * 10), "Pay before the 15th."])
                       for x in (4, 9, 10, 25)]),
+    # ชุดวันที่ 21 ธ.ค. 2026 · เทียบข้อความด้วย != (input() ให้ str)
+    "2g": dict(first=["1111"], keep_str=True,
+               hint="\"ไม่ตรงกับ\" ใช้ != · input() ให้ str ถ้าเทียบกับตัวเลข 4321 จะไม่เท่ากันเลยสักครั้ง",
+               cases=[(x, (["Wrong PIN!"] if wrong else []) + ["Tries left: {}".format(2 if wrong else 3),
+                                                              "Please take your card."])
+                      for x, wrong in (("1111", True), ("4321", False), ("4320", True), ("1234", True))]),
 }
 
 
@@ -201,6 +208,58 @@ def check_one_way(path, spec):
     tree = tree_of(path)
     c.check(len(all_ifs(tree)) == 1 and not has_else(tree), "ใช้ if ตัวเดียว ไม่มี else",
             "ค่าปกติตั้งไว้ก่อน if แล้ว จึงเปลี่ยนค่าเฉพาะตอนที่เงื่อนไขจริง")
+    if spec.get("keep_str"):
+        c.check(not called_names(tree) & {"int", "float"}, "ไม่แก้บรรทัด input() (เทียบเป็นข้อความ)",
+                "โจทย์ให้เก็บรหัสเป็น str แล้วเทียบกับข้อความที่อยู่ในเครื่องหมายคำพูด")
+    return c
+
+
+LAB03_SPECS = {
+    # ชุดฝึก if-else สองทาง · cases = [(input 2 ค่า, บรรทัดที่ต้องได้)]
+    "3b": dict(hint="หาร 5 ลงตัวคือเศษจาก % 5 เป็นเท่าไหร่ · \"ตั้งแต่ 60\" รวม 60 หรือไม่",
+               cases=[([n, age], ["Divisible by 5." if n % 5 == 0 else "Not divisible by 5.",
+                                  "Zoo ticket: {} baht".format(30 if age >= 60 else 80)])
+                      for n, age in ((25, 60), (12, 59), (0, 75), (-10, 8), (7, 60))]),
+    "3c": dict(hint="ลงท้ายด้วย 0 คือหารอะไรลงตัว · \"ตั้งแต่ 50\" รวม 50 หรือไม่ · Pass/Fail เป็นข้อความ",
+               cases=[([n, s], ["Round number." if n % 10 == 0 else "Not a round number.",
+                                "Result: " + ("Pass" if s >= 50 else "Fail")])
+                      for n, s in ((120, 50), (125, 49.5), (0, 100), (-30, 0), (7, 50.5))]),
+}
+
+
+def check_two_way(path, spec):
+    """ชุดฝึก if-else: ผลต้องถูกทุกชุด รวมค่าตรงขอบ และใช้ if-else ทั้งสองส่วน"""
+    c = Checker()
+    if not must_run(c, run_file(path, spec["cases"][0][0])):
+        return c
+    check_io(c, path, spec["cases"], spec["hint"])
+    tree = tree_of(path)
+    c.check(sum(1 for n in all_ifs(tree) if n.orelse) >= 2 and not has_elif(tree), "ใช้ if-else ทั้งส่วน A และส่วน B",
+            "สองทางเลือกที่ต้องเกิดขึ้นทางใดทางหนึ่งเสมอ ใช้ if-else (ไม่ต้องมี elif)")
+    return c
+
+
+LAB04_SPECS = {
+    # ชุดฝึก if-elif-else หลายทาง · cases = [(input, บรรทัดที่ต้องได้)]
+    "4b": dict(hint="ดูค่าที่อยู่ตรงขอบพอดี (75 และ 37) และดูการเยื้องของบรรทัดสุดท้าย",
+               cases=[([x], [level, "Check the air every day"]) for x, level in
+                      ((90, "Unhealthy"), (76, "Unhealthy"), (75, "Moderate"), (38, "Moderate"), (37, "Good"), (5, "Good"))]),
+    "4c": dict(hint="\"น้อยกว่า 1\" ไม่รวม 1 · \"ตั้งแต่ 5\" รวม 5 · ไล่จากน้อยไปมากใช้ <",
+               cases=[([x], ["Shipping: {} baht".format(fee), "Thank you"]) for x, fee in
+                      ((0.5, 30), (0.99, 30), (1, 60), (4.9, 60), (5, 120), (12, 120))]),
+}
+
+
+def check_multi_way(path, spec):
+    """ชุดฝึก if-elif-else: ผลต้องถูกทุกชุด รวมค่าตรงขอบ และใช้ if-elif-else ชุดเดียว"""
+    c = Checker()
+    if not must_run(c, run_file(path, spec["cases"][0][0])):
+        return c
+    check_io(c, path, spec["cases"], spec["hint"])
+    tree = tree_of(path)
+    top_ifs = [n for n in tree.body if isinstance(n, ast.If)]
+    c.check(len(top_ifs) == 1 and has_elif(tree) and has_else(tree), "ใช้ if-elif-else ชุดเดียว",
+            "เงื่อนไขแรก if · เงื่อนไขที่สอง elif · กรณีที่เหลือ else · อย่าแยกเป็น if หลายชุด")
     return c
 
 
@@ -520,6 +579,17 @@ EXTRA = {
            lambda path: check_one_way(path, LAB02_SPECS["2e"])),
     "2f": (EASY, "if ทางเดียว ชุดเพิ่มเติม 5 ค่าน้ำขั้นต่ำ", "lab_19_12_2026/lab02f_water_bill.py",
            lambda path: check_one_way(path, LAB02_SPECS["2f"])),
+    # ชุดวันที่ 21 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_21_12_2026/ (ต่อจาก LAB 02, 03, 04)
+    "2g": (EASY, "if ทางเดียว ชุดเพิ่มเติม 6 ใส่รหัส ATM", "lab_21_12_2026/lab02g_atm_pin.py",
+           lambda path: check_one_way(path, LAB02_SPECS["2g"])),
+    "3b": (EASY, "if-else ชุดเพิ่มเติม 1 หาร 5 ลงตัว และตั๋วสวนสัตว์", "lab_21_12_2026/lab03b_zoo_ticket.py",
+           lambda path: check_two_way(path, LAB03_SPECS["3b"])),
+    "3c": (EASY, "if-else ชุดเพิ่มเติม 2 เลขลงท้ายด้วย 0 และผลสอบ", "lab_21_12_2026/lab03c_round_pass.py",
+           lambda path: check_two_way(path, LAB03_SPECS["3c"])),
+    "4b": (EASY, "if-elif-else ชุดเพิ่มเติม 1 ค่าฝุ่น PM2.5", "lab_21_12_2026/lab04b_air_quality.py",
+           lambda path: check_multi_way(path, LAB04_SPECS["4b"])),
+    "4c": (EASY, "if-elif-else ชุดเพิ่มเติม 2 ค่าส่งพัสดุตามน้ำหนัก", "lab_21_12_2026/lab04c_parcel_rate.py",
+           lambda path: check_multi_way(path, LAB04_SPECS["4c"])),
 }
 
 
