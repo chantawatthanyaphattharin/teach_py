@@ -7,6 +7,7 @@
     python check.py all          ตรวจทั้ง 15 LAB + สรุปคะแนน
     python check.py 2b 2c 2d 2e 2f   ตรวจชุดฝึก LAB 02 วันที่ 19 ธ.ค. 2026 (labs/lab_19_12_2026/)
     python check.py 2g 3b 3c 4b 4c   ตรวจชุดฝึกวันที่ 21 ธ.ค. 2026 (labs/lab_21_12_2026/)
+    python check.py 8b 8c 8d 8e 8f   ตรวจชุดฝึก if ซ้อน if วันที่ 25 ธ.ค. 2026 (labs/lab_25_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -260,6 +261,125 @@ def check_multi_way(path, spec):
     top_ifs = [n for n in tree.body if isinstance(n, ast.If)]
     c.check(len(top_ifs) == 1 and has_elif(tree) and has_else(tree), "ใช้ if-elif-else ชุดเดียว",
             "เงื่อนไขแรก if · เงื่อนไขที่สอง elif · กรณีที่เหลือ else · อย่าแยกเป็น if หลายชุด")
+    return c
+
+
+def if_depth(stmts):
+    """ซ้อนลึกกี่ชั้น: if เดี่ยว = 1 · if ใน if = 2 · elif อยู่ชั้นเดียวกับ if ของมัน ไม่นับเพิ่ม"""
+    deepest = 0
+    for s in stmts:
+        if isinstance(s, ast.If):
+            nxt = elif_of(s)
+            own = 1 + max(if_depth(s.body), 0 if nxt is not None else if_depth(s.orelse))
+            deepest = max(deepest, own, if_depth([nxt]) if nxt is not None else 0)
+        else:
+            for field in ("body", "orelse", "finalbody"):
+                block = getattr(s, field, None)
+                if isinstance(block, list):
+                    deepest = max(deepest, if_depth(block))
+    return deepest
+
+
+def branches(node):
+    """แยก if-elif-else ชุดหนึ่งเป็นรายการบล็อกของแต่ละทาง"""
+    out = []
+    while node is not None:
+        out.append(node.body)
+        nxt = elif_of(node)
+        if nxt is None and node.orelse:
+            out.append(node.orelse)
+        node = nxt
+    return out
+
+
+ASK_ONLY_INSIDE = "คำถามที่สองต้องอยู่ข้างในบล็อกที่ผ่านด่านแรกเท่านั้น (ถ้าไม่ผ่าน ไม่ต้องถาม)"
+
+LAB08_SPECS = {
+    # ชุดวันที่ 25 ธ.ค. 2026 · if ซ้อน if · cases = [(input ที่ป้อน, บรรทัดที่ต้องได้)]
+    # input ชุดที่ไม่ผ่านด่านแรกให้มาแค่ค่าเดียว ถ้าโปรแกรมถามต่อจะเกิด EOFError
+    "8b": dict(depth=2, hint="\"ตั้งแต่ 120\" รวม 120 · \"น้อยกว่า 12\" ไม่รวม 12 · " + ASK_ONLY_INSIDE,
+               cases=[([h, a], ["You can ride.", "{} price: {} baht".format(*(("Kid", 50) if a < 12 else ("Adult", 100))),
+                                "Have fun!"]) for h, a in ((130, 10), (125, 15), (120, 11), (180, 12))] +
+                     [([h], ["Too short to ride.", "Have fun!"]) for h in (119, 110, 119.9)]),
+    "8c": dict(depth=2, both=True, hint="ขนาดอื่นที่ไม่ใช่ \"L\" ถือเป็น S · ทาง cold ต้องถามขนาดของตัวเอง · " + ASK_ONLY_INSIDE,
+               cases=[([d, s], ["Price: {} baht".format({("hot", "L"): 50, ("hot", "S"): 40, ("cold", "L"): 60,
+                                                          ("cold", "S"): 45}[(d, "L" if s == "L" else "S")]), "Thank you!"])
+                      for d, s in (("hot", "L"), ("hot", "S"), ("cold", "L"), ("cold", "S"), ("cold", "M"))] +
+                     [([d], ["Unknown drink.", "Thank you!"]) for d in ("tea", "HOT", "")]),
+    "8d": dict(depth=2, inner_elif=True, hint="ตัดเกรดเรียงจากสูงไปต่ำ · ค่าตรงขอบ 80 70 60 50 ได้เกรดที่สูงกว่า · " + ASK_ONLY_INSIDE,
+               cases=[([at, sc], ["Grade: " + ("A" if sc >= 80 else "B" if sc >= 70 else "C" if sc >= 60 else
+                                                "D" if sc >= 50 else "F"), "End of report."])
+                      for at, sc in ((90, 85), (80, 80), (95, 79.5), (85, 70), (100, 62), (88, 60), (80, 50), (99, 49), (81, 0))] +
+                     [([at], ["Not allowed to take the exam.", "End of report."]) for at in (79.9, 75, 0)]),
+    "8e": dict(depth=3, keep_str=True,
+               hint="รหัสเทียบเป็นข้อความ \"2580\" · ด่าน 2 ต้องจริงทั้งสองอย่าง (and) · ถอนเท่ากับเงินที่มีได้ (<=) · " + ASK_ONLY_INSIDE,
+               cases=[(["2580", 1500], ["Please take your cash: 1500 baht", "Balance: 3500 baht"]),
+                      (["2580", 5000], ["Please take your cash: 5000 baht", "Balance: 0 baht"]),
+                      (["2580", 100], ["Please take your cash: 100 baht", "Balance: 4900 baht"]),
+                      (["2580", 5100], ["Not enough money."]),
+                      (["2580", 250], ["Amount must be more than 0 and a multiple of 100."]),
+                      (["2580", 0], ["Amount must be more than 0 and a multiple of 100."]),
+                      (["2580", -100], ["Amount must be more than 0 and a multiple of 100."]),
+                      (["1111"], ["Wrong PIN."]), (["0258"], ["Wrong PIN."])]),
+}
+for _inputs, _lines in LAB08_SPECS["8e"]["cases"]:
+    _lines.append("Thank you for using our ATM.")
+
+
+def check_nested(path, spec):
+    """ชุดฝึก if ซ้อน if: ผลถูกทุกชุด (รวมค่าตรงขอบ และไม่ถามเกินจำเป็น) และซ้อนลึกตามที่โจทย์กำหนด"""
+    c = Checker()
+    if not must_run(c, run_file(path, spec["cases"][0][0])):
+        return c
+    check_io(c, path, spec["cases"], spec["hint"])
+    tree = tree_of(path)
+    depth = if_depth(tree.body)
+    c.check(depth >= spec["depth"], "ใช้ if ซ้อนกัน {} ชั้น (ตอนนี้ {} ชั้น)".format(spec["depth"], depth),
+            "if ตัวในต้องเยื้องลึกกว่า if ตัวนอก และอยู่ในบล็อกของมัน")
+    if spec.get("both"):
+        top = next((n for n in tree.body if isinstance(n, ast.If)), None)
+        inner = sum(1 for b in branches(top) if all_ifs(ast.Module(body=b, type_ignores=[]))) if top else 0
+        c.check(inner >= 2 and top is not None and elif_of(top) is not None,
+                "ชั้นนอกเป็น if-elif-else และมี if ซ้อนอยู่ทั้งทาง hot และ cold",
+                "ทาง hot มี if-else ของขนาด และทาง cold ก็มี if-else ของขนาดอีกชุด")
+    if spec.get("inner_elif"):
+        top = next((n for n in tree.body if isinstance(n, ast.If)), None)
+        nested = [n for b in (branches(top) if top else []) for s in b for n in all_ifs(s) if isinstance(s, ast.If)]
+        c.check(any(elif_of(n) is not None for n in nested), "if ตัวในเป็น if-elif-else",
+                "ตัดเกรด 5 ทางใช้ if, elif, elif, elif, else ชุดเดียว")
+    if spec.get("keep_str"):
+        pin_values = [n.value for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                      and any(isinstance(t, ast.Name) and t.id == "pin" for t in n.targets)]
+        c.check(bool(pin_values) and all(isinstance(v, ast.Call) and getattr(v.func, "id", "") == "input" for v in pin_values),
+                "รหัสยังรับเป็นข้อความ pin = input(...) (ไม่แปลงเป็นตัวเลข)",
+                "รหัสอย่าง 0258 ถ้าแปลงเป็น int จะเหลือ 258 จึงต้องเทียบเป็นข้อความ")
+    return c
+
+
+def lab08f(path):
+    """ค่าจอดรถ: ฟังก์ชันที่มีด่านกันข้อมูลผิด + if ซ้อน 3 ชั้น + เพดานค่าจอด"""
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+
+    def fee(h, s, m):
+        if h < 1:
+            return "invalid"
+        f = (0 if h <= 3 else (h - 3) * 10) if m else ((0 if h <= 2 else (h - 2) * 20) if s >= 500 else h * 20)
+        return min(f, 200)
+
+    check_calls(c, run.ns, "parking_fee",
+                [((h, s, m), fee(h, s, m)) for h, s, m in
+                 ((2, 0, True), (3, 0, True), (4, 0, True), (5, 0, True), (30, 0, True), (23, 999, True),
+                  (2, 500, False), (3, 500, False), (4, 800, False), (12, 500, False), (13, 500, False),
+                  (1, 499, False), (4, 300, False), (10, 0, False), (15, 0, False),
+                  (0, 0, True), (0, 900, False), (-2, 0, False))],
+                "สมาชิกไม่สนยอดซื้อ · \"ตั้งแต่ 500\" รวม 500 · คิดเฉพาะชั่วโมงที่เกินช่วงฟรี · เพดาน 200 ใช้กับทุกกรณี")
+    func = find_func(tree_of(path), "parking_fee")
+    depth = if_depth(func.body) if func else 0
+    c.check(depth >= 3, "ใช้ if ซ้อนกัน 3 ชั้น (ตอนนี้ {} ชั้น)".format(depth),
+            "ทางไม่ใช่สมาชิก → เช็กยอดซื้อ → ข้างในเช็กชั่วโมงอีกชั้น")
     return c
 
 
@@ -590,6 +710,16 @@ EXTRA = {
            lambda path: check_multi_way(path, LAB04_SPECS["4b"])),
     "4c": (EASY, "if-elif-else ชุดเพิ่มเติม 2 ค่าส่งพัสดุตามน้ำหนัก", "lab_21_12_2026/lab04c_parcel_rate.py",
            lambda path: check_multi_way(path, LAB04_SPECS["4c"])),
+    # ชุดวันที่ 25 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_25_12_2026/ (if ซ้อน if ต่อจาก LAB 08 ไล่ง่าย → ยาก)
+    "8b": (EASY, "if ซ้อน if ⭐ เครื่องเล่นรถไฟเหาะ", "lab_25_12_2026/lab08b_ride_height.py",
+           lambda path: check_nested(path, LAB08_SPECS["8b"])),
+    "8c": (EASY, "if ซ้อน if ⭐⭐ ตู้กดเครื่องดื่ม", "lab_25_12_2026/lab08c_drink_menu.py",
+           lambda path: check_nested(path, LAB08_SPECS["8c"])),
+    "8d": (MID, "if ซ้อน if ⭐⭐⭐ สิทธิ์สอบและเกรด", "lab_25_12_2026/lab08d_exam_grade.py",
+           lambda path: check_nested(path, LAB08_SPECS["8d"])),
+    "8e": (MID, "if ซ้อน if ⭐⭐⭐⭐ ถอนเงินตู้ ATM", "lab_25_12_2026/lab08e_atm_withdraw.py",
+           lambda path: check_nested(path, LAB08_SPECS["8e"])),
+    "8f": (HARD, "if ซ้อน if ⭐⭐⭐⭐⭐ ค่าจอดรถห้าง", "lab_25_12_2026/lab08f_parking_fee.py", lab08f),
 }
 
 
