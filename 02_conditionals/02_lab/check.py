@@ -9,6 +9,8 @@
     python check.py 2g 3b 3c 4b 4c   ตรวจชุดฝึกวันที่ 21 ธ.ค. 2026 (labs/lab_21_12_2026/)
     python check.py 8b 8c 8d 8e 8f   ตรวจชุดฝึก if ซ้อน if วันที่ 25 ธ.ค. 2026 (labs/lab_25_12_2026/)
     python check.py 7b 7c 7d 7e 7f 7g   ตรวจชุดฝึก and / or วันที่ 27 ธ.ค. 2026 (labs/lab_27_12_2026/)
+    python check.py review           ตรวจ LAB รวม บท 01 + 02 ทั้ง 10 ข้อ (labs/review_01_02/)
+    python check.py r01 r02          ตรวจ LAB รวมทีละข้อ (r01–r10)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -862,6 +864,238 @@ EXTRA = {
 }
 
 
+# --------------------------------------------------------------------------
+# LAB รวม บท 01 + 02 · โฟลเดอร์ labs/review_01_02/ · รหัส r01–r10
+# ทุกข้อ: รับค่าเก็บในตัวแปร → เรียกฟังก์ชันพร้อมส่งค่า → ในฟังก์ชันตัดสินด้วย if → return → ส่วนหลัก print
+# --------------------------------------------------------------------------
+def module_calls(tree, name):
+    """จำนวนครั้งที่เรียก name ในส่วนหลัก (นอกฟังก์ชันทุกตัว)"""
+    count = 0
+    for stmt in tree.body:
+        if not isinstance(stmt, ast.FunctionDef):
+            count += sum(1 for n in ast.walk(stmt) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == name)
+    return count
+
+
+def if_shape(func, kind):
+    """kind: one = มี if ที่ไม่มี else · else = มี if-else · elif = มี if-elif-else"""
+    ifs = all_ifs(func)
+    if kind == "one":
+        return any(not n.orelse for n in ifs)
+    if kind == "else":
+        return any(n.orelse for n in ifs)
+    return has_elif(func) and has_else(func)
+
+
+SHAPE_TEXT = {"one": "if ทางเดียว (ไม่มี else)", "else": "if-else", "elif": "if-elif-else"}
+
+
+def check_review(path, spec):
+    """ตรวจ LAB รวม: ผลจากการรันจริง + ผลของฟังก์ชัน + โครงสร้าง (ฟังก์ชัน พารามิเตอร์ if and/or การเรียกใช้)"""
+    c = Checker()
+    if not must_run(c, run_file(path, spec["cases"][0][0])):
+        return c
+    check_io(c, path, spec["cases"], spec["hint"])
+    run = run_file(path, spec["cases"][0][0])
+    for name, cases in spec["calls"].items():
+        check_calls(c, run.ns, name, cases, spec.get("call_hint", ""))
+    tree = tree_of(path)
+    for name, (params, shape) in spec["funcs"].items():
+        f = find_func(tree, name)
+        if f is None:
+            c.fail("มีฟังก์ชัน {}()".format(name), "ตั้งชื่อฟังก์ชันให้ตรงกับโจทย์ทุกตัวอักษร")
+            continue
+        got = len(f.args.args)
+        c.check(got == params, "{}() รับพารามิเตอร์ {} ตัว".format(name, params),
+                "ตอนนี้รับ {} ตัว · ค่าที่ฟังก์ชันต้องใช้ ต้องส่งเข้ามาทางพารามิเตอร์".format(got))
+        inside = called_names(f) & {"input", "print"}
+        c.check(not inside, "{}() ไม่ใช้ input/print ข้างใน (รับค่าทางพารามิเตอร์ ส่งผลด้วย return)".format(name),
+                "ย้าย {} ไปไว้ในส่วนหลัก".format(" และ ".join(sorted(inside))))
+        if shape:
+            c.check(if_shape(f, shape), "{}() ใช้ {}".format(name, SHAPE_TEXT[shape]), spec.get("shape_hint", ""))
+    for kind, where in spec.get("ops", ()):
+        word = "and" if kind is ast.And else "or"
+        node = find_func(tree, where) if where else tree
+        c.check(bool_ops(node, kind) >= 1, "ใช้ {} {}".format(word, "ใน {}()".format(where) if where else "ในโปรแกรม"),
+                "เขียนสองคำถามเต็มแล้วเชื่อมด้วย {}".format(word))
+    for caller, callees in spec.get("uses", {}).items():
+        f = find_func(tree, caller)
+        for callee in callees:
+            c.check(f is not None and callee in called_names(f), "{}() เรียกใช้ {}()".format(caller, callee),
+                    "ไม่ต้องเขียนเงื่อนไขซ้ำ ให้เรียกฟังก์ชันที่เขียนไว้แล้ว")
+    for name, times in spec["main"].items():
+        n = module_calls(tree, name)
+        c.check(n >= times, "ส่วนหลักเรียก {}() {}".format(name, "อย่างน้อย {} ครั้ง".format(times) if times > 1 else ""),
+                "ตอนนี้เรียก {} ครั้ง · รับค่าใส่ตัวแปรก่อน แล้วส่งตัวแปรเข้าฟังก์ชัน".format(n))
+    inputs = module_calls(tree, "input")
+    c.check(inputs == spec["inputs"], "ส่วนหลักรับค่าด้วย input() {} ครั้ง".format(spec["inputs"]),
+            "ตอนนี้มี {} ครั้ง".format(inputs))
+    check_full_sides(c, tree)
+    return c
+
+
+def r_grade(s):
+    return "A" if s >= 80 else "B" if s >= 70 else "C" if s >= 60 else "D" if s >= 50 else "F"
+
+
+def r_ticket(a):
+    return 0 if a < 3 or a >= 65 else 100 if a < 12 else 200
+
+
+def r_bmi(w, h):
+    return w / (h / 100) ** 2
+
+
+def r_level(v):
+    return "Underweight" if v < 18.5 else "Normal" if v < 23 else "Overweight" if v < 25 else "Obese"
+
+
+def r_leap(y):
+    return (y % 4 == 0 and y % 100 != 0) or y % 400 == 0
+
+
+def r_days(m, y):
+    if m < 1 or m > 12:
+        return 0
+    if m == 2:
+        return 29 if r_leap(y) else 28
+    return 30 if m in (4, 6, 9, 11) else 31
+
+
+def r_result(s, att, proj):
+    if s < 0 or s > 100:
+        return "Invalid score"
+    if s >= 80 and att >= 80:
+        return "Pass with honors"
+    if s >= 50 and (att >= 80 or proj):
+        return "Pass"
+    return "Fail"
+
+
+R_SIZES = {"S": 45, "M": 55, "L": 65}
+
+
+def r_percent(mem, cou):
+    return 20 if mem and cou else 10 if mem or cou else 0
+
+
+def r_coffee(size, mem, cou):
+    p = R_SIZES.get(size, 0)
+    return p - p * r_percent(mem, cou) // 100 if p else 0
+
+
+def r_base(st):
+    return 0 if st < 1 else 16 if st <= 3 else 23 if st <= 6 else 30 if st <= 10 else 42
+
+
+def r_rate(age, stu):
+    return 50 if age < 14 or age >= 60 else 20 if stu and age <= 23 else 0
+
+
+def r_fare(st, age, stu):
+    b = r_base(st)
+    return b - b * r_rate(age, stu) // 100 if b else 0
+
+
+def r_fare_lines(st, age, stu):
+    if r_fare(st, age, stu) == 0:
+        return ["Invalid number of stations"]
+    return ["Base fare: {} baht".format(r_base(st)), "Discount: {}%".format(r_rate(age, stu)),
+            "Pay: {} baht".format(r_fare(st, age, stu))]
+
+
+YN = {True: "yes", False: "no"}
+REVIEW_SPECS = {
+    "r01": dict(funcs={"even_or_odd": (1, "else")}, main={"even_or_odd": 1}, inputs=1,
+                hint="หาร 2 ลงตัวคือ n % 2 == 0 · พิมพ์ด้วย print(num, \"is\", result)",
+                cases=[([n], ["{} is {}".format(n, "even" if n % 2 == 0 else "odd")]) for n in (7, 10, 0, -3)],
+                calls={"even_or_odd": [((4,), "even"), ((7,), "odd"), ((0,), "even"), ((-3,), "odd")]}),
+    "r02": dict(funcs={"final_price": (1, "one")}, main={"final_price": 1}, inputs=1,
+                hint="\"ตั้งแต่ 1000\" รวม 1000",
+                cases=[([p], ["Pay: {} baht".format(p - 100 if p >= 1000 else p)]) for p in (1500, 1000, 999, 0)],
+                calls={"final_price": [((p,), p - 100 if p >= 1000 else p) for p in (2000, 1000, 999)]}),
+    "r03": dict(funcs={"grade": (1, "elif")}, main={"grade": 1}, inputs=1,
+                hint="เรียงจากเกรดสูงไปต่ำ · ค่าตรงขอบ 80 70 60 50 ได้เกรดที่สูงกว่า",
+                cases=[([s], ["Grade: " + r_grade(s)]) for s in (85, 80, 79.5, 70, 65, 50, 49, 0)],
+                calls={"grade": [((s,), r_grade(s)) for s in (100, 80, 79.9, 60, 50, 49.9)]}),
+    "r04": dict(funcs={"can_apply": (2, "else")}, main={"can_apply": 1}, inputs=2, ops=((ast.And, "can_apply"),),
+                hint="ต้องจริงทั้งสองข้อ · \"ตั้งแต่ 18\" รวม 18 · trained = answer == \"yes\"",
+                cases=[([a, t], ["Can apply" if a >= 18 and t == "yes" else "Cannot apply"])
+                       for a, t in ((20, "yes"), (18, "yes"), (17, "yes"), (30, "no"), (16, "no"))],
+                calls={"can_apply": [((a, t), "Can apply" if a >= 18 and t else "Cannot apply")
+                                     for a, t in ((18, True), (17, True), (40, False))]}),
+    "r05": dict(funcs={"ticket_price": (1, "elif")}, main={"ticket_price": 2}, inputs=2, ops=((ast.Or, "ticket_price"),),
+                hint="ข้อฟรีต้องตรวจก่อน · ต่ำกว่า 3 ไม่รวม 3 · ตั้งแต่ 65 รวม 65 · ต่ำกว่า 12 ไม่รวม 12",
+                cases=[([a, b], ["Person 1: {} baht".format(r_ticket(a)), "Person 2: {} baht".format(r_ticket(b)),
+                                 "Total: {} baht".format(r_ticket(a) + r_ticket(b))])
+                       for a, b in ((2, 30), (65, 11), (12, 3), (64, 1))],
+                calls={"ticket_price": [((a,), r_ticket(a)) for a in (2, 3, 11, 12, 64, 65, 90)]}),
+    "r06": dict(funcs={"bmi": (2, None), "bmi_level": (1, "elif")}, main={"bmi": 1, "bmi_level": 1}, inputs=2,
+                hint="ส่วนสูงเป็นซม. ต้องหาร 100 ก่อน · พิมพ์ BMI ด้วย round(value, 1)",
+                cases=[([w, h], ["BMI: {}".format(round(r_bmi(w, h), 1)), "Level: " + r_level(r_bmi(w, h))])
+                       for w, h in ((70, 175), (50, 170), (80, 175), (75, 175))],
+                calls={"bmi": [((70, 175), r_bmi(70, 175)), ((60, 150), r_bmi(60, 150))],
+                       "bmi_level": [((v,), r_level(v)) for v in (18.4, 18.5, 22.9, 23, 24.9, 25, 40)]}),
+    "r07": dict(funcs={"is_leap": (1, None), "days_in_month": (2, "elif")}, main={"days_in_month": 1}, inputs=2,
+                ops=((ast.And, "is_leap"), (ast.Or, "is_leap"), (ast.Or, "days_in_month")),
+                uses={"days_in_month": ["is_leap"]},
+                hint="ตรวจเดือนผิดก่อน · เดือน 2 ดูปีอธิกสุรทิน · เดือน 4 6 9 11 มี 30 วัน",
+                cases=[([m, y], ["Invalid month"] if r_days(m, y) == 0 else ["Days: {}".format(r_days(m, y))])
+                       for m, y in ((2, 2024), (2, 2023), (2, 1900), (2, 2000), (4, 2023), (11, 2023), (1, 2023),
+                                    (13, 2023), (0, 2023))],
+                calls={"is_leap": [((y,), r_leap(y)) for y in (2024, 2023, 1900, 2000)],
+                       "days_in_month": [((m, 2023), r_days(m, 2023)) for m in (6, 9, 7, 12, -1)]}),
+    "r08": dict(funcs={"final_result": (3, "elif")}, main={"final_result": 1}, inputs=3,
+                ops=((ast.And, "final_result"), (ast.Or, "final_result")),
+                hint="ตรวจตามลำดับในตาราง · ข้อ 3 ต้องใส่วงเล็บรอบเรื่องเข้าเรียนหรือโปรเจกต์",
+                cases=[([s, a, p], ["Result: " + r_result(s, a, p == "yes")])
+                       for s, a, p in ((85, 90, "no"), (85, 70, "no"), (85, 70, "yes"), (60, 85, "no"), (49, 100, "yes"),
+                                       (101, 90, "yes"), (80, 80, "no"), (50, 79, "yes"), (-1, 90, "no"))],
+                calls={"final_result": [((s, a, p), r_result(s, a, p))
+                                        for s, a, p in ((90, 79, True), (90, 79, False), (50, 80, False), (100, 100, True))]}),
+    "r09": dict(funcs={"base_price": (1, "elif"), "discount_percent": (2, "elif"), "final_price": (3, None)},
+                main={"final_price": 1}, inputs=3,
+                ops=((ast.And, "discount_percent"), (ast.Or, "discount_percent")),
+                uses={"final_price": ["base_price", "discount_percent"]},
+                hint="ตรวจ and ก่อน or · ขนาดต้องเป็นตัวใหญ่ S M L เท่านั้น · ราคาจ่าย = price - price * percent // 100",
+                cases=[([s, YN[m], YN[c]], ["Unknown size"] if r_coffee(s, m, c) == 0 else
+                        ["Price: {} baht".format(r_coffee(s, m, c))])
+                       for s, m, c in (("L", True, True), ("M", True, False), ("M", False, True), ("S", False, False),
+                                       ("S", True, True), ("L", False, True), ("XL", True, True), ("s", False, False))],
+                calls={"base_price": [(("S",), 45), (("M",), 55), (("L",), 65), (("XL",), 0)],
+                       "discount_percent": [((True, True), 20), ((True, False), 10), ((False, True), 10), ((False, False), 0)],
+                       "final_price": [(("L", True, True), 52), (("S", False, False), 45), (("Z", True, True), 0)]}),
+    "r10": dict(funcs={"base_fare": (1, "elif"), "discount_rate": (2, "elif"), "final_fare": (3, None)},
+                main={"final_fare": 1}, inputs=3,
+                ops=((ast.And, "discount_rate"), (ast.Or, "discount_rate")),
+                uses={"final_fare": ["base_fare", "discount_rate"]},
+                hint="ค่าตรงขอบสถานี 3 6 10 · ตรวจส่วนลด 50% ก่อน 20% · พิมพ์ Discount: 50% (ไม่มีช่องว่างหน้า %)",
+                cases=[([st, a, YN[s]], r_fare_lines(st, a, s))
+                       for st, a, s in ((5, 10, False), (8, 20, True), (12, 30, False), (3, 60, False), (6, 24, True),
+                                        (0, 20, False), (10, 13, True), (1, 23, True), (11, 59, True))],
+                calls={"base_fare": [((n,), r_base(n)) for n in (0, 1, 3, 4, 6, 7, 10, 11, -2)],
+                       "discount_rate": [((a, s), r_rate(a, s)) for a, s in ((13, False), (14, False), (60, True),
+                                                                             (23, True), (24, True), (20, False))],
+                       "final_fare": [((st, a, s), r_fare(st, a, s)) for st, a, s in ((5, 10, False), (0, 30, True),
+                                                                                       (12, 70, True))]}),
+}
+REVIEW_TITLES = {
+    "r01": (EASY, "LAB รวม ⭐ เลขคู่หรือเลขคี่", "r01_even_or_odd.py"),
+    "r02": (EASY, "LAB รวม ⭐ ราคาหลังลดสมาชิก", "r02_member_discount.py"),
+    "r03": (EASY, "LAB รวม ⭐ ตัดเกรด", "r03_grade.py"),
+    "r04": (EASY, "LAB รวม ⭐⭐ สมัครสอบใบขับขี่", "r04_driving_license.py"),
+    "r05": (MID, "LAB รวม ⭐⭐ ตั๋วสวนสนุก 2 คน", "r05_park_tickets.py"),
+    "r06": (MID, "LAB รวม ⭐⭐⭐ BMI", "r06_bmi.py"),
+    "r07": (MID, "LAB รวม ⭐⭐⭐ จำนวนวันในเดือน", "r07_days_in_month.py"),
+    "r08": (MID, "LAB รวม ⭐⭐⭐⭐ ผลการเรียน", "r08_course_result.py"),
+    "r09": (HARD, "LAB รวม ⭐⭐⭐⭐ ร้านกาแฟ", "r09_coffee_shop.py"),
+    "r10": (HARD, "LAB รวม ⭐⭐⭐⭐⭐ ตู้ตั๋วรถไฟฟ้า", "r10_train_ticket.py"),
+}
+for _key, (_level, _title, _file) in REVIEW_TITLES.items():
+    EXTRA[_key] = (_level, _title, "review_01_02/" + _file,
+                   (lambda spec: (lambda path: check_review(path, spec)))(REVIEW_SPECS[_key]))
+
+
 def run_lab(n, folder):
     level, title, fname, fn = LABS[n] if n in LABS else EXTRA[n]
     path = folder / fname
@@ -888,6 +1122,8 @@ def main(argv):
         return 0
     if args == ["all"]:
         nums = list(LABS)
+    elif args == ["review"]:
+        nums = list(REVIEW_TITLES)
     else:
         unknown = [a for a in args if a.lower() not in EXTRA and not (a.isdigit() and int(a) in LABS)]
         if unknown:

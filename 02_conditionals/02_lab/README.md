@@ -2197,6 +2197,575 @@ print("Thank you for playing!")
 
 ---
 
+# 🧩 LAB รวม บท 01 + 02 · 10 ข้อ ไล่จากง่ายไปยาก (โฟลเดอร์ `labs/review_01_02/`)
+
+ทำหลังเรียนครบทั้งบท 01 และบท 02 ทุกข้อใช้ทุกเรื่องพร้อมกัน: **รับค่าเก็บในตัวแปร → สร้างฟังก์ชัน → เรียกฟังก์ชันพร้อมส่งค่า → ในฟังก์ชันตัดสินด้วย if → return ผลกลับ → ส่วนหลักพิมพ์**
+
+![ทุกข้อทำงาน 5 ขั้น: ส่วนหลัก 1 รับค่าเก็บในตัวแปร 2 เรียกฟังก์ชันส่งตัวแปรเข้าไป · ฟังก์ชัน 3 ตัดสินด้วย if elif else and or 4 return ผลกลับ · ส่วนหลัก 5 ใช้ค่าที่ได้กลับมา](../img/review-flow.svg)
+
+## 📖 อ่านก่อนเริ่ม
+
+**กติกาเดียวกันทุกข้อ**
+
+| ส่วน | ทำอะไร | ห้ามทำ |
+|---|---|---|
+| ฟังก์ชัน | รับค่าทาง **พารามิเตอร์** · ตัดสินด้วย `if` · ส่งผลด้วย **`return`** | ห้ามมี `input()` หรือ `print()` ข้างใน |
+| ส่วนหลัก (ล่างสุดของไฟล์ ไม่เยื้อง) | `input()` เก็บในตัวแปร · เรียกฟังก์ชัน · `print()` ผล | |
+
+**ทำไมฟังก์ชันห้าม `input` / `print`** ฟังก์ชันที่รับค่าทางพารามิเตอร์และ `return` ผล นำไปใช้ซ้ำได้ทุกที่ เช่น R05 เรียก `ticket_price` 2 ครั้งกับคนละคน ถ้า `input` อยู่ในฟังก์ชัน จะถามซ้ำแบบควบคุมไม่ได้ และตัวตรวจก็ทดสอบฟังก์ชันตรง ๆ ไม่ได้
+
+**ข้อมูล yes/no ส่งเข้าฟังก์ชันเป็น True/False** แปลงในส่วนหลักก่อน ฟังก์ชันจะใช้ `and` `or` ได้ตรง ๆ
+
+```python
+answer = "yes"
+trained = answer == "yes"
+print(trained)
+```
+
+```text
+True
+```
+
+**อ่านแผนผัง (flow tree) ในทุกไฟล์โจทย์** เส้นทางเริ่มที่ส่วนหลัก ลูกศร `──►` คือส่งค่าเข้าฟังก์ชัน ในฟังก์ชันแตกกิ่ง `ใช่ / ไม่ใช่` ตามเงื่อนไข ปลายกิ่งคือค่าที่ `return`
+
+| ข้อ | ไฟล์ | ความยาก | ฟังก์ชัน | if แบบไหน | and / or | ตรวจ |
+|---|---|---|---|---|---|---|
+| R01 เลขคู่หรือเลขคี่ | `r01_even_or_odd.py` | ⭐ | 1 ตัว · 1 พารามิเตอร์ | if-else | | `python check.py r01` |
+| R02 ราคาหลังลดสมาชิก | `r02_member_discount.py` | ⭐ | 1 ตัว · 1 พารามิเตอร์ | if ทางเดียว | | `python check.py r02` |
+| R03 ตัดเกรด | `r03_grade.py` | ⭐ | 1 ตัว · 1 พารามิเตอร์ | if-elif-else | | `python check.py r03` |
+| R04 สมัครสอบใบขับขี่ | `r04_driving_license.py` | ⭐⭐ | 1 ตัว · **2 พารามิเตอร์** | if-else | `and` | `python check.py r04` |
+| R05 ตั๋วสวนสนุก 2 คน | `r05_park_tickets.py` | ⭐⭐ | 1 ตัว · **เรียก 2 ครั้ง** | if-elif-else | `or` | `python check.py r05` |
+| R06 BMI | `r06_bmi.py` | ⭐⭐⭐ | **2 ตัว** ส่งผลตัวแรกเข้าตัวที่สอง | if-elif-else | | `python check.py r06` |
+| R07 จำนวนวันในเดือน | `r07_days_in_month.py` | ⭐⭐⭐ | 2 ตัว · **ฟังก์ชันเรียกฟังก์ชัน** | if-elif-else + ซ้อน | `and` `or` | `python check.py r07` |
+| R08 ผลการเรียน | `r08_course_result.py` | ⭐⭐⭐⭐ | 1 ตัว · 3 พารามิเตอร์ | if-elif-else | `and` `or` **+ วงเล็บ** | `python check.py r08` |
+| R09 ร้านกาแฟ | `r09_coffee_shop.py` | ⭐⭐⭐⭐ | **3 ตัว** ทำงานร่วมกัน | if-elif-else | `and` ก่อน `or` | `python check.py r09` |
+| R10 🏆 ตู้ตั๋วรถไฟฟ้า | `r10_train_ticket.py` | ⭐⭐⭐⭐⭐ | 3 ตัว (เขียน `def` เองทั้งหมด) | if-elif-else | `and` `or` | `python check.py r10` |
+
+ตรวจทั้งชุดทีเดียว: `python check.py review` · ข้อ R01–R03 มีโครงโค้ดให้ ข้อหลัง ๆ ให้น้อยลงเรื่อย ๆ จน R10 เขียนเองทั้งไฟล์
+
+> 💡 ตัวตรวจทดสอบ 2 ทาง: (1) รันทั้งโปรแกรมแล้วป้อน input ให้ (2) เรียกฟังก์ชันตรง ๆ ด้วยค่าหลายชุด (รวมค่าตรงขอบ) และเช็กว่าฟังก์ชันมีพารามิเตอร์ครบ ใช้ if แบบที่โจทย์กำหนด และไม่มี `input` / `print` ข้างใน
+
+## R01 · เลขคู่หรือเลขคี่ ⭐
+
+**ฝึกอะไร** สร้างฟังก์ชันตัวแรกที่มี `if-else` ข้างใน แล้วส่งค่าจากส่วนหลักเข้าไป
+
+```text
+main: num = รับตัวเลข ──► result = even_or_odd(num) ──► พิมพ์ "7 is odd"
+
+even_or_odd(n)
+    n % 2 == 0 ?
+     /        \
+   ใช่        ไม่ใช่
+ "even"       "odd"
+```
+
+🧑 **คิดก่อน** ตอนเรียก `even_or_odd(num)` ค่าของ `num` ไปอยู่ในตัวแปรชื่ออะไรในฟังก์ชัน?
+
+<details>
+<summary>✅ เฉลย R01 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ไปอยู่ใน `n` (พารามิเตอร์) ชื่อไม่ต้องตรงกัน ค่าถูกส่งตามลำดับ
+
+```python
+def even_or_odd(n):
+    if n % 2 == 0:
+        return "even"
+    else:
+        return "odd"
+
+
+num = int(input("Number: "))
+result = even_or_odd(num)
+print(num, "is", result)
+```
+
+**ตามรอย ป้อน 7**
+
+| ขั้น | ที่ไหน | เกิดอะไร |
+|---|---|---|
+| 1 | main | `num = 7` |
+| 2 | main → ฟังก์ชัน | เรียก `even_or_odd(7)` ในฟังก์ชัน `n = 7` |
+| 3 | ฟังก์ชัน | `7 % 2 == 0` → False → ไป `else` |
+| 4 | ฟังก์ชัน → main | `return "odd"` ค่า "odd" ไปอยู่ใน `result` |
+| 5 | main | พิมพ์ `7 is odd` |
+
+**💡 ทำไม** ถ้าในฟังก์ชันใช้ `print("odd")` แทน `return` ฟังก์ชันจะคืน `None` บรรทัดสุดท้ายจึงพิมพ์ `7 is None`
+
+</details>
+
+## R02 · ราคาหลังลดสมาชิก ⭐
+
+**ฝึกอะไร** `if` ทางเดียวในฟังก์ชัน: ตั้งค่าปกติไว้ก่อน แล้วเปลี่ยนเฉพาะตอนพิเศษ
+
+```text
+main: price = รับราคา ──► pay = final_price(price) ──► พิมพ์ "Pay: 1400 baht"
+
+final_price(price)
+    discount = 0
+    price >= 1000 ? ── ใช่ → discount = 100
+    return price - discount
+```
+
+🧑 **คิดก่อน** ซื้อ 1000 บาทพอดี ได้ส่วนลดไหม?
+
+<details>
+<summary>✅ เฉลย R02 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ได้ เพราะ "ตั้งแต่ 1000" รวม 1000 จึงใช้ `>=` จ่าย 900
+
+```python
+def final_price(price):
+    discount = 0
+    if price >= 1000:
+        discount = 100
+    return price - discount
+
+
+price = int(input("Price: "))
+pay = final_price(price)
+print("Pay:", pay, "baht")
+```
+
+**💡 ทำไม** ไม่ต้องมี `else` เพราะ `discount = 0` ตั้งไว้แล้ว · `return` อยู่นอก `if` (เยื้องแค่ 4 ช่อง) จึงทำทุกครั้ง
+
+</details>
+
+## R03 · ตัดเกรด ⭐
+
+**ฝึกอะไร** `if-elif-else` ในฟังก์ชัน เรียงเงื่อนไขให้ถูก
+
+```text
+grade(score)
+    >= 80 ? → "A"
+    >= 70 ? → "B"
+    >= 60 ? → "C"
+    >= 50 ? → "D"
+    else    → "F"
+```
+
+🧑 **คิดก่อน** ถ้าสลับเอา `score >= 50` ขึ้นไปไว้บนสุด คะแนน 95 จะได้เกรดอะไร?
+
+<details>
+<summary>✅ เฉลย R03 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ได้ D เพราะ `95 >= 50` จริงตั้งแต่ข้อแรก แล้ว elif หยุดทันที
+
+```python
+def grade(score):
+    if score >= 80:
+        return "A"
+    elif score >= 70:
+        return "B"
+    elif score >= 60:
+        return "C"
+    elif score >= 50:
+        return "D"
+    else:
+        return "F"
+
+
+score = float(input("Score: "))
+print("Grade:", grade(score))
+```
+
+**💡 ทำไม** เรียกฟังก์ชันไว้ใน `print` ได้เลย Python เรียก `grade(score)` ก่อน แล้วเอาค่าที่ `return` มาพิมพ์
+
+</details>
+
+## R04 · สมัครสอบใบขับขี่ ⭐⭐
+
+**ฝึกอะไร** ฟังก์ชัน 2 พารามิเตอร์ · แปลง yes/no เป็น True/False · `and`
+
+```text
+main: age = รับอายุ · trained = (คำตอบ == "yes") ──► can_apply(age, trained)
+
+can_apply(age, trained)
+    age >= 18 and trained ?
+       /              \
+     ใช่               ไม่ใช่
+ "Can apply"       "Cannot apply"
+```
+
+🧑 **คิดก่อน** อายุ 30 แต่ยังไม่ผ่านอบรม สมัครได้ไหม? แล้วถ้าใช้ `or` แทน `and` จะเกิดอะไร?
+
+<details>
+<summary>✅ เฉลย R04 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ไม่ได้ ต้องผ่านทั้งสองข้อ · ถ้าใช้ `or` คนอายุ 30 ที่ไม่ได้อบรมก็สมัครได้ ซึ่งผิดกติกา
+
+```python
+def can_apply(age, trained):
+    if age >= 18 and trained:
+        return "Can apply"
+    else:
+        return "Cannot apply"
+
+
+age = int(input("Age: "))
+answer = input("Passed training? (yes/no): ")
+trained = answer == "yes"
+print(can_apply(age, trained))
+```
+
+**ตามรอย ป้อน 17, yes**: `trained = True` → `17 >= 18 and True` → `False and True` → False → "Cannot apply"
+
+**💡 ทำไม** ส่งค่าตามลำดับ: ค่าแรก (`age`) ไปที่พารามิเตอร์แรก ค่าที่สอง (`trained`) ไปที่พารามิเตอร์ที่สอง ถ้าสลับลำดับตอนเรียก ผลจะผิด
+
+</details>
+
+## R05 · ตั๋วสวนสนุก 2 คน ⭐⭐
+
+**ฝึกอะไร** `or` + `elif` · **เรียกฟังก์ชันเดียวกันหลายครั้ง** กับคนละค่า
+
+```text
+main
+    age1, age2 = รับอายุ 2 คน
+    p1 = ticket_price(age1) ──┐
+    p2 = ticket_price(age2) ──┤  ฟังก์ชันเดียว เขียนครั้งเดียว ใช้ 2 ครั้ง
+    พิมพ์ p1, p2, p1 + p2      │
+                              ▼
+ticket_price(age)
+    age < 3 or age >= 65 ? → 0
+    age < 12 ?             → 100
+    else                   → 200
+```
+
+🧑 **คิดก่อน** ถ้าเอา `age < 12` ไว้ก่อนข้อฟรี เด็ก 2 ขวบจ่ายเท่าไหร่?
+
+<details>
+<summary>✅ เฉลย R05 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** จ่าย 100 (ผิด) เพราะ `2 < 12` จริงก่อนจะไปถึงข้อฟรี
+
+```python
+def ticket_price(age):
+    if age < 3 or age >= 65:
+        return 0
+    elif age < 12:
+        return 100
+    else:
+        return 200
+
+
+age1 = int(input("Age of person 1: "))
+age2 = int(input("Age of person 2: "))
+p1 = ticket_price(age1)
+p2 = ticket_price(age2)
+print("Person 1:", p1, "baht")
+print("Person 2:", p2, "baht")
+print("Total:", p1 + p2, "baht")
+```
+
+**💡 ทำไม** นี่คือประโยชน์ของฟังก์ชัน: กติกาเขียนไว้ที่เดียว ถ้าวันหนึ่งราคาเปลี่ยน แก้ที่ฟังก์ชันทีเดียว ทั้ง 2 คนได้ราคาใหม่
+
+</details>
+
+## R06 · BMI ⭐⭐⭐
+
+**ฝึกอะไร** 2 ฟังก์ชัน: ตัวแรกคำนวณ (ไม่มี if) ตัวที่สองตัดสิน · **ส่งผลของตัวแรกเข้าตัวที่สอง**
+
+```text
+main
+    weight, height = รับค่า
+    value = bmi(weight, height)      ──►  ส่วนสูง / 100 → เมตร → น้ำหนัก / เมตร²
+    พิมพ์ round(value, 1)
+    พิมพ์ bmi_level(value)            ──►  < 18.5 Underweight · < 23 Normal · < 25 Overweight · else Obese
+```
+
+🧑 **คิดก่อน** ควรส่งค่าที่ปัดแล้ว (`round(value, 1)`) หรือค่าเต็ม (`value`) เข้า `bmi_level`?
+
+<details>
+<summary>✅ เฉลย R06 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ค่าเต็ม การปัดมีไว้เพื่อแสดงผลเท่านั้น เช่น BMI 22.96 ถ้าปัดเป็น 23.0 ก่อน จะกลายเป็น Overweight ทั้งที่จริงยัง Normal
+
+```python
+def bmi(weight, height_cm):
+    height_m = height_cm / 100
+    return weight / height_m ** 2
+
+
+def bmi_level(value):
+    if value < 18.5:
+        return "Underweight"
+    elif value < 23:
+        return "Normal"
+    elif value < 25:
+        return "Overweight"
+    else:
+        return "Obese"
+
+
+weight = float(input("Weight (kg): "))
+height = float(input("Height (cm): "))
+value = bmi(weight, height)
+print("BMI:", round(value, 1))
+print("Level:", bmi_level(value))
+```
+
+**ตามรอย ป้อน 70, 175**: `bmi(70, 175)` → 1.75 เมตร → 70 / 3.0625 = 22.857… → พิมพ์ 22.9 → `bmi_level(22.857…)` → ไม่ต่ำกว่า 18.5 แต่ต่ำกว่า 23 → "Normal"
+
+</details>
+
+## R07 · จำนวนวันในเดือน ⭐⭐⭐
+
+**ฝึกอะไร** **ฟังก์ชันเรียกฟังก์ชัน** · `and` `or` ในเงื่อนไขเดียว · กันข้อมูลผิดไว้ข้อแรก
+
+```text
+main: month, year ──► days = days_in_month(month, year) ── 0 ? → Invalid month
+
+days_in_month(month, year)
+    month < 1 or month > 12 ?        → 0
+    month == 2 ? ── is_leap(year) ?  → 29 / 28      ← เรียกอีกฟังก์ชัน
+    month เป็น 4, 6, 9 หรือ 11 ?     → 30
+    else                             → 31
+
+is_leap(year)
+    (year % 4 == 0 and year % 100 != 0) or year % 400 == 0 ?  → True / False
+```
+
+🧑 **คิดก่อน** `month == 4 or 6` เป็นจริงเมื่อไหร่?
+
+<details>
+<summary>✅ เฉลย R07 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** จริงทุกครั้ง เพราะ `6` เฉย ๆ เป็นเลขที่ไม่ใช่ 0 ถือว่าจริง (กับดักใน [ทฤษฎี T7.8](../01_theory/README.md#78-กับดักที่มือใหม่เจอบ่อย)) ทุกเดือนจึงได้ 30 วัน ต้องเขียน `month == 4 or month == 6 or ...`
+
+```python
+def is_leap(year):
+    if (year % 4 == 0 and year % 100 != 0) or year % 400 == 0:
+        return True
+    else:
+        return False
+
+
+def days_in_month(month, year):
+    if month < 1 or month > 12:
+        return 0
+    elif month == 2:
+        if is_leap(year):
+            return 29
+        else:
+            return 28
+    elif month == 4 or month == 6 or month == 9 or month == 11:
+        return 30
+    else:
+        return 31
+
+
+month = int(input("Month: "))
+year = int(input("Year: "))
+days = days_in_month(month, year)
+if days == 0:
+    print("Invalid month")
+else:
+    print("Days:", days)
+```
+
+**ตามรอย ป้อน 2, 1900**: เดือนถูก → `month == 2` → เรียก `is_leap(1900)` → `(True and False) or False` → False → return 28
+
+**💡 ทำไม** `is_leap` ย่อเหลือ `return (year % 4 == 0 and year % 100 != 0) or year % 400 == 0` ได้ (ทฤษฎี T8) แต่เขียนแบบ if-else ก็ถูก
+
+</details>
+
+## R08 · ผลการเรียน ⭐⭐⭐⭐
+
+**ฝึกอะไร** `and` กับ `or` ในเงื่อนไขเดียว **ต้องใส่วงเล็บ** · ลำดับของ elif
+
+```text
+final_result(score, attendance, project_done)
+    score < 0 or score > 100 ?                              → "Invalid score"
+    score >= 80 and attendance >= 80 ?                      → "Pass with honors"
+    score >= 50 and (attendance >= 80 or project_done) ?    → "Pass"
+    else                                                    → "Fail"
+```
+
+🧑 **คิดก่อน** ถ้าลืมวงเล็บในข้อ 3 เขียนเป็น `score >= 50 and attendance >= 80 or project_done` คนที่ได้ 49 คะแนนแต่ส่งโปรเจกต์ จะได้ผลอะไร?
+
+<details>
+<summary>✅ เฉลย R08 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ได้ Pass (ผิด) เพราะ Python ทำ `and` ก่อน: `(49 >= 50 and ...) or True` → True ส่งโปรเจกต์อย่างเดียวก็ผ่านทั้งที่คะแนนไม่ถึง
+
+```python
+def final_result(score, attendance, project_done):
+    if score < 0 or score > 100:
+        return "Invalid score"
+    elif score >= 80 and attendance >= 80:
+        return "Pass with honors"
+    elif score >= 50 and (attendance >= 80 or project_done):
+        return "Pass"
+    else:
+        return "Fail"
+
+
+score = float(input("Score: "))
+attendance = float(input("Attendance (%): "))
+project_done = input("Project submitted? (yes/no): ") == "yes"
+print("Result:", final_result(score, attendance, project_done))
+```
+
+**ตามรอย ป้อน 85, 70, no**
+
+| ข้อ | ถาม | ได้ |
+|---|---|---|
+| 1 | `85 < 0 or 85 > 100` | False |
+| 2 | `85 >= 80 and 70 >= 80` | True and False → False |
+| 3 | `85 >= 50 and (70 >= 80 or False)` | True and False → False |
+| else | | **"Fail"** (คะแนนดีแต่ขาดเรียนและไม่ส่งโปรเจกต์) |
+
+</details>
+
+## R09 · ร้านกาแฟ ⭐⭐⭐⭐
+
+**ฝึกอะไร** 3 ฟังก์ชันแบ่งงานกัน · ฟังก์ชันใหญ่เรียกฟังก์ชันเล็ก · ต้องตรวจ `and` ก่อน `or`
+
+```text
+main ──► final_price(size, is_member, has_coupon)
+             ├─► base_price(size)                     S 45 · M 55 · L 65 · อื่น ๆ 0
+             ├─► discount_percent(is_member, has_coupon)
+             │      is_member and has_coupon ? → 20
+             │      is_member or has_coupon ?  → 10
+             │      else                       → 0
+             └─► return price - price * percent // 100
+```
+
+🧑 **คิดก่อน** ถ้าสลับเอา `is_member or has_coupon` ขึ้นก่อน คนที่มีทั้งสองอย่างได้ส่วนลดเท่าไหร่?
+
+<details>
+<summary>✅ เฉลย R09 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** ได้แค่ 10% เพราะ `True or True` จริงตั้งแต่ข้อแรก ข้อ 20% จึงไม่มีใครได้เลย ข้อที่ผ่านยากกว่า (`and`) ต้องอยู่บน
+
+```python
+def base_price(size):
+    if size == "S":
+        return 45
+    elif size == "M":
+        return 55
+    elif size == "L":
+        return 65
+    else:
+        return 0
+
+
+def discount_percent(is_member, has_coupon):
+    if is_member and has_coupon:
+        return 20
+    elif is_member or has_coupon:
+        return 10
+    else:
+        return 0
+
+
+def final_price(size, is_member, has_coupon):
+    price = base_price(size)
+    if price == 0:
+        return 0
+    percent = discount_percent(is_member, has_coupon)
+    return price - price * percent // 100
+
+
+size = input("Size (S/M/L): ")
+is_member = input("Member? (yes/no): ") == "yes"
+has_coupon = input("Coupon? (yes/no): ") == "yes"
+total = final_price(size, is_member, has_coupon)
+if total == 0:
+    print("Unknown size")
+else:
+    print("Price:", total, "baht")
+```
+
+**ตามรอย ป้อน L, yes, yes**: `base_price("L")` → 65 · `discount_percent(True, True)` → 20 · 65 − 65 × 20 // 100 = 65 − 13 = **52**
+
+</details>
+
+## R10 · 🏆 ตู้ตั๋วรถไฟฟ้า ⭐⭐⭐⭐⭐
+
+**ฝึกอะไร** รวมทุกอย่าง และเขียน `def` เองทั้ง 3 ตัว ตามชื่อและพารามิเตอร์ในโจทย์
+
+**วิธีทำให้ไม่หลง** เขียนทีละฟังก์ชัน แล้วทดสอบด้วย `print(base_fare(5))` ก่อนเขียนตัวถัดไป สุดท้ายค่อยเขียนส่วนหลัก
+
+```text
+                          ┌──► base_fare(stations)      < 1 → 0 · ≤ 3 → 16 · ≤ 6 → 23 · ≤ 10 → 30 · else 42
+    main ──► final_fare ──┤
+       ▲                  └──► discount_rate(age, is_student)
+       │                         age < 14 or age >= 60    → 50
+       │                         is_student and age <= 23 → 20
+       │                         else                     → 0
+       └── fare == 0 ? → Invalid number of stations   ไม่ใช่ → Base fare / Discount / Pay
+```
+
+🧑 **คิดก่อน** นักศึกษาอายุ 13 ปี ได้ส่วนลดกี่เปอร์เซ็นต์?
+
+<details>
+<summary>✅ เฉลย R10 (ทำเองก่อนแล้วค่อยเปิด)</summary>
+
+**คำตอบ "คิดก่อน"** 50% เพราะข้อแรก `13 < 14` จริงก่อน จึงไม่ไปถึงข้อนักศึกษา
+
+```python
+def base_fare(stations):
+    if stations < 1:
+        return 0
+    elif stations <= 3:
+        return 16
+    elif stations <= 6:
+        return 23
+    elif stations <= 10:
+        return 30
+    else:
+        return 42
+
+
+def discount_rate(age, is_student):
+    if age < 14 or age >= 60:
+        return 50
+    elif is_student and age <= 23:
+        return 20
+    else:
+        return 0
+
+
+def final_fare(stations, age, is_student):
+    fare = base_fare(stations)
+    if fare == 0:
+        return 0
+    rate = discount_rate(age, is_student)
+    return fare - fare * rate // 100
+
+
+stations = int(input("Stations: "))
+age = int(input("Age: "))
+is_student = input("Student? (yes/no): ") == "yes"
+fare = final_fare(stations, age, is_student)
+if fare == 0:
+    print("Invalid number of stations")
+else:
+    print("Base fare:", base_fare(stations), "baht")
+    print("Discount:", str(discount_rate(age, is_student)) + "%")
+    print("Pay:", fare, "baht")
+```
+
+**ตามรอย ป้อน 5, 10, no**
+
+| ขั้น | เรียก | ได้ |
+|---|---|---|
+| 1 | `final_fare(5, 10, False)` → `base_fare(5)` | 5 ไม่ถึง 1? ไม่ · ≤ 3? ไม่ · ≤ 6? ใช่ → 23 |
+| 2 | `discount_rate(10, False)` | `10 < 14 or ...` → True → 50 |
+| 3 | `23 - 23 * 50 // 100` | 23 − 11 = **12** |
+| 4 | main | พิมพ์ Base fare: 23 baht · Discount: 50% · Pay: 12 baht |
+
+✅ **ผลจริง (ไฟล์เฉลย)** `python check.py review --solution`
+
+```text
+➕ ชุดเพิ่มเติม       10/10   r01✅ r02✅ r03✅ r04✅ r05✅ r06✅ r07✅ r08✅ r09✅ r10✅
+รวม 10/10 LAB
+```
+
+</details>
+
+---
+
 ## 🎓 ใช้เป็นข้อสอบ
 
 | รูปแบบ | ทำอย่างไร |
@@ -2234,7 +2803,8 @@ print("Thank you for playing!")
 │     ├─ lab_19_12_2026/   # ชุดวันที่ 19 ธ.ค. 2026: LAB 02b–02f if ทางเดียว
 │     ├─ lab_21_12_2026/   # ชุดวันที่ 21 ธ.ค. 2026: LAB 02g · 03b–03c · 04b–04c
 │     ├─ lab_25_12_2026/   # ชุดวันที่ 25 ธ.ค. 2026: LAB 08b–08f if ซ้อน if ไล่ง่าย → ยาก
-│     └─ lab_27_12_2026/   # ชุดวันที่ 27 ธ.ค. 2026: LAB 07b–07g and / or ไล่ง่าย → ยาก
-├─ _solution/              # เฉลย 15 ไฟล์ + lab_19_12_2026/ lab_21_12_2026/ lab_25_12_2026/ lab_27_12_2026/ (ดูหลังทำเสร็จ)
+│     ├─ lab_27_12_2026/   # ชุดวันที่ 27 ธ.ค. 2026: LAB 07b–07g and / or ไล่ง่าย → ยาก
+│     └─ review_01_02/     # LAB รวม บท 01 + 02: R01–R10 ตัวแปร ฟังก์ชัน if and/or ไล่ง่าย → ยาก
+├─ _solution/              # เฉลย 15 ไฟล์ + lab_19_12_2026/ lab_21_12_2026/ lab_25_12_2026/ lab_27_12_2026/ review_01_02/ (ดูหลังทำเสร็จ)
 └─ img/                    # ภาพประกอบ
 ```

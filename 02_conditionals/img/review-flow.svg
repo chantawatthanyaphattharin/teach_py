@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" font-family="Sarabun, 'Leelawadee UI', Tahoma, sans-serif">
+  <rect width="980" height="330" fill="#fbfaf7"/>
+  <text x="24" y="38" font-size="22" font-weight="700" fill="#1f2937">ทุกข้อใน LAB รวมทำงาน 5 ขั้นเหมือนกัน · ส่วนหลักคุยกับฟังก์ชันผ่านพารามิเตอร์และ return</text>
+  <!-- main -->
+  <rect x="24" y="64" width="400" height="244" rx="14" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="44" y="96" font-size="18" font-weight="700" fill="#0369a1">ส่วนหลัก (main)</text>
+  <g font-size="15" fill="#1f2937">
+    <text x="44" y="132">① รับค่า เก็บในตัวแปร</text>
+    <text x="64" y="154" font-family="Consolas, monospace" font-size="14" fill="#0f172a">age = int(input("Age: "))</text>
+    <text x="44" y="190">② เรียกฟังก์ชัน ส่งตัวแปรเข้าไป</text>
+    <text x="64" y="212" font-family="Consolas, monospace" font-size="14" fill="#0f172a">price = ticket_price(age)</text>
+    <text x="44" y="262">⑤ ใช้ค่าที่ได้กลับมา</text>
+    <text x="64" y="284" font-family="Consolas, monospace" font-size="14" fill="#0f172a">print("Price:", price)</text>
+  </g>
+  <!-- function -->
+  <rect x="556" y="64" width="400" height="244" rx="14" fill="#ede9fe" stroke="#7c3aed"/>
+  <text x="576" y="96" font-size="18" font-weight="700" fill="#6d28d9">ฟังก์ชัน</text>
+  <g font-size="15" fill="#1f2937">
+    <text x="576" y="132" font-family="Consolas, monospace" font-size="14" fill="#0f172a">def ticket_price(age):</text>
+    <text x="576" y="160">③ ตัดสินด้วย if / elif / else (and, or)</text>
+    <text x="596" y="184" font-family="Consolas, monospace" font-size="14" fill="#0f172a">if age &lt; 3 or age &gt;= 65:</text>
+    <text x="628" y="206" font-family="Consolas, monospace" font-size="14" fill="#0f172a">return 0</text>
+    <text x="596" y="228" font-family="Consolas, monospace" font-size="14" fill="#0f172a">else:</text>
+    <text x="628" y="250" font-family="Consolas, monospace" font-size="14" fill="#0f172a">return 200</text>
+    <text x="576" y="284">④ return ส่งผลกลับ (ไม่ print ไม่ input)</text>
+  </g>
+  <!-- arrows -->
+  <g stroke-width="3" fill="none">
+    <path d="M424 206 L552 140" stroke="#0284c7" marker-end="url(#b)"/>
+    <path d="M552 270 L428 270" stroke="#7c3aed" marker-end="url(#p)"/>
+  </g>
+  <text x="440" y="160" font-size="13" fill="#0369a1">ส่งค่า age →</text>
+  <text x="446" y="292" font-size="13" fill="#6d28d9">← ได้ราคากลับมา</text>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#0284c7"/></marker>
+    <marker id="p" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#7c3aed"/></marker>
+  </defs>
+</svg>
