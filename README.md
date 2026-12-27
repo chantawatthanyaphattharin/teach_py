@@ -41,7 +41,7 @@
 |---|---|---|---|
 | **01 Basic Python** | LEC02 | ✅ ทฤษฎี T1–T9 + แบบทดสอบ 13 ข้อ + **21 LAB ตรวจอัตโนมัติ** + รีวิวโค้ด `review.py` | [01_basic-python/](01_basic-python/README.md) |
 | **02 Conditionals** | LEC03 | ✅ ทฤษฎี T1–T8 + แบบทดสอบ 6 ข้อ + **15 LAB ตรวจอัตโนมัติ** + รีวิวโค้ด `review.py` | [02_conditionals/](02_conditionals/README.md) |
-| 03 Iterations + Prime | LEC04 + New_Iteration | ⏳ ยังไม่ทำ (รวม 2 ไฟล์เป็นบทเดียว) | |
+| **03 Iterations + Prime** | LEC04 + New_Iteration | ✅ ทฤษฎี T1–T9 + แบบทดสอบ 6 ข้อ + **15 LAB ตรวจอัตโนมัติ** (หยุดลูปไม่รู้จบให้เอง) + รีวิวโค้ด `review.py` | [03_iterations/](03_iterations/README.md) |
 | 04 Strings & Lists | LEC05 | ⏳ ยังไม่ทำ | |
 | 05 2D/3D Lists + Images | LEC06 | ⏳ ยังไม่ทำ | |
 | ด่านทบทวน | LEC07 | ⏳ ใช้เป็นข้อสอบรวมหลังบท 03 | |
@@ -70,6 +70,7 @@ teach_py/
 │  ├─ 02_lab/review.py       # รีวิวละเอียด: อธิบายโค้ดทีละบรรทัด + แนวทางแก้
 │  ├─ _solution/             # เฉลย 21 LAB (ดูหลังทำเสร็จ)
 │  └─ img/                   # ภาพประกอบบท
-└─ 02_conditionals/          # บท 02 (LEC03) โครงเดียวกับบท 01: T1–T8 + 15 LAB
+├─ 02_conditionals/          # บท 02 (LEC03) โครงเดียวกับบท 01: T1–T8 + 15 LAB
+└─ 03_iterations/            # บท 03 (LEC04 + Prime) โครงเดียวกับบท 01: T1–T9 + 15 LAB
                              # check.py และ review.py ใช้เครื่องมือร่วมกับบท 01
 ```

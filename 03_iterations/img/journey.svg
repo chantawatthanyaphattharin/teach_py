@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 310" font-family="Sarabun, 'Leelawadee UI', Tahoma, sans-serif">
+  <rect width="980" height="310" fill="#fbfaf7"/>
+  <text x="24" y="40" font-size="24" font-weight="700" fill="#1f2937">เส้นทาง 15 LAB · แบ่ง 3 ระดับ</text>
+  <text x="24" y="64" font-size="14" fill="#6b7280">ทำตามลำดับ · ผ่านครบระดับแล้วค่อยขึ้นระดับถัดไป · ตรวจทุก LAB ด้วย python check.py N</text>
+  <rect x="20"  y="84" width="300" height="204" rx="14" fill="#dcfce7" stroke="#16a34a"/>
+  <rect x="340" y="84" width="300" height="204" rx="14" fill="#fef9c3" stroke="#ca8a04"/>
+  <rect x="660" y="84" width="300" height="204" rx="14" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="36"  y="114" font-size="18" font-weight="700" fill="#15803d">🟢 ง่าย · LAB 01–05</text>
+  <text x="356" y="114" font-size="18" font-weight="700" fill="#a16207">🟡 กลาง · LAB 06–10</text>
+  <text x="676" y="114" font-size="18" font-weight="700" fill="#b91c1c">🔴 ยาก · LAB 11–15</text>
+  <text x="36"  y="136" font-size="13" fill="#166534">range · for · ตัวสะสม · while · break</text>
+  <text x="356" y="136" font-size="13" fill="#854d0e">รับข้อมูลจน done · ตัดหลัก · ลูปซ้อน</text>
+  <text x="676" y="136" font-size="13" fill="#991b1b">ล่าบั๊ก · เมนู · จำนวนเฉพาะ · เกม</text>
+  <g font-size="13" fill="#111827">
+    <text x="36" y="166">01 range() ทายลำดับตัวเลข</text>
+    <text x="36" y="189">02 ตารางสูตรคูณ</text>
+    <text x="36" y="212">03 สะสมผลรวมและนับ</text>
+    <text x="36" y="235">04 ออมเงินจนถึงเป้า (while)</text>
+    <text x="36" y="258">05 break / continue ทายผล</text>
+
+    <text x="356" y="166">06 รับตัวเลขจนพิมพ์ done</text>
+    <text x="356" y="189">07 รหัสผ่าน 3 ครั้ง</text>
+    <text x="356" y="212">08 ตัดตัวเลขทีละหลัก</text>
+    <text x="356" y="235">09 ลวดลายด้วยลูปซ้อน</text>
+    <text x="356" y="258">10 ลูปซ้อน ทายผล</text>
+
+    <text x="676" y="166">11 ล่าบั๊กลูป 7 ตัว</text>
+    <text x="676" y="189">12 เมนูธนาคาร</text>
+    <text x="676" y="212">13 จำนวนเฉพาะ แบบลองหาร</text>
+    <text x="676" y="235">14 ตะแกรงเอราทอสเทนีส</text>
+    <text x="676" y="258" font-weight="700">15 🏆 เกมทายตัวเลข</text>
+  </g>
+  <path d="M320 209 L338 209" stroke="#6b7280" stroke-width="3" marker-end="url(#m)"/>
+  <path d="M640 209 L658 209" stroke="#6b7280" stroke-width="3" marker-end="url(#m)"/>
+  <defs><marker id="m" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#6b7280"/></marker></defs>
+</svg>

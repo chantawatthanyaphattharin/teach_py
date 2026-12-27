@@ -332,10 +332,18 @@ def explain_block(body, lines, depth=0, in_func=None):
                 lines.append((None, pad + "ไม่อย่างนั้น (else) ทำบล็อกนี้"))
                 explain_block(rest, lines, depth + 1, in_func)
         elif isinstance(node, (ast.For, ast.While)):
-            head = "วนซ้ำ for {} in {}".format(src(node.target), src(node.iter)) if isinstance(node, ast.For) \
-                else "วนซ้ำ while {} ยังเป็นจริง".format(src(node.test))
+            if isinstance(node, ast.For):
+                head = "วนซ้ำ: {} รับค่าทีละตัวจาก {} แล้วทำบล็อกข้างล่างทุกรอบ".format(src(node.target), src(node.iter))
+            elif isinstance(node.test, ast.Constant) and node.test.value is True:
+                head = "วนซ้ำไม่จำกัด (while True) จะออกได้ด้วย break หรือ return เท่านั้น"
+            else:
+                head = "วนซ้ำตราบที่ {} ยังเป็นจริง (เช็กก่อนเริ่มทุกรอบ)".format(src(node.test))
             lines.append((no, pad + head))
             explain_block(node.body, lines, depth + 1, in_func)
+        elif isinstance(node, ast.Break):
+            lines.append((no, pad + "break: ออกจากลูปที่ใกล้ที่สุดทันที"))
+        elif isinstance(node, ast.Continue):
+            lines.append((no, pad + "continue: ข้ามบรรทัดที่เหลือของรอบนี้ ไปเริ่มรอบถัดไป"))
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             lines.append((no, pad + "นำเข้าโมดูล {}".format(src(node))))
         else:
