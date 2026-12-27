@@ -8,6 +8,7 @@
     python check.py 2b 2c 2d 2e 2f   ตรวจชุดฝึก LAB 02 วันที่ 19 ธ.ค. 2026 (labs/lab_19_12_2026/)
     python check.py 2g 3b 3c 4b 4c   ตรวจชุดฝึกวันที่ 21 ธ.ค. 2026 (labs/lab_21_12_2026/)
     python check.py 8b 8c 8d 8e 8f   ตรวจชุดฝึก if ซ้อน if วันที่ 25 ธ.ค. 2026 (labs/lab_25_12_2026/)
+    python check.py 7b 7c 7d 7e 7f 7g   ตรวจชุดฝึก and / or วันที่ 27 ธ.ค. 2026 (labs/lab_27_12_2026/)
     python check.py all --solution   (สำหรับผู้สอน) ตรวจไฟล์เฉลยใน ../_solution
 
 ใช้แค่ Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม
@@ -383,6 +384,133 @@ def lab08f(path):
     return c
 
 
+def bool_ops(node, kind):
+    """จำนวนครั้งที่ใช้ and (ast.And) หรือ or (ast.Or)"""
+    return sum(1 for n in ast.walk(node) if isinstance(n, ast.BoolOp) and isinstance(n.op, kind)) if node is not None else 0
+
+
+def check_full_sides(c, tree):
+    """จับกับดัก day == "sat" or "sun" (ขึ้นเฉพาะตอนที่เจอ)"""
+    for n in ast.walk(tree):
+        if isinstance(n, ast.BoolOp) and any(isinstance(v, ast.Constant) and isinstance(v.value, (str, int, float))
+                                             and not isinstance(v.value, bool) for v in n.values):
+            c.fail("แต่ละข้างของ and / or เป็นคำถามเต็ม (บรรทัด {})".format(n.lineno),
+                   "มีข้างที่เป็นค่าเฉย ๆ ซึ่ง Python ถือว่าจริงเสมอ ต้องมีทั้งตัวแปร เครื่องหมาย และค่า")
+            return
+
+
+NO_NEST = "รวมคำถามไว้ในเงื่อนไขเดียว ไม่ใช้ if ซ้อน if"
+
+
+def ticket_07e(age, student, day):
+    if age < 12 or age >= 60:
+        return 80
+    if student == "yes" and day == "wed":
+        return 100
+    return 200 if day in ("sat", "sun") else 160
+
+
+LAB07_SPECS = {
+    # ชุดวันที่ 27 ธ.ค. 2026 · and / or · cases = [(input ที่ป้อน, บรรทัดที่ต้องได้)] · ops = ตัวเชื่อมที่ต้องใช้ · ifs = จำนวน if ชุดนอก
+    "7b": dict(ops=(ast.And,), ifs=1, hint="ต้องผ่านทั้งสองข้อ · \"ตั้งแต่ 17\" รวม 17 และ \"ตั้งแต่ 45\" รวม 45",
+               cases=[([a, w], ["You can donate." if a >= 17 and w >= 45 else "Not today.", "Thank you."])
+                      for a, w in ((20, 60), (17, 45), (20, 40), (15, 60), (16, 45), (17, 44.9), (12, 30))]),
+    "7c": dict(ops=(ast.Or,), ifs=1, hint="ผ่านข้อเดียวก็ส่งฟรี · \"ตั้งแต่ 500\" รวม 500 · ยอดรวม = ค่าอาหาร + ค่าส่ง",
+               cases=[([f, m], ["Delivery: {} baht".format(d), "Total: {} baht".format(f + d)])
+                      for f, m, d in ((600, "no", 0), (200, "yes", 0), (200, "no", 40), (500, "no", 0),
+                                      (499, "no", 40), (499, "yes", 0), (900, "yes", 0))]),
+    "7d": dict(ops=(ast.And, ast.Or), ifs=2, hint="ลองแทนค่าน้อยมาก ตรงกลาง มากมาก แล้วดูว่าควรผ่านไหม · ค่าขอบ 24 28 6.5 7.5 ถือว่ายังดี",
+               cases=[([t, p], ["Temperature OK" if 24 <= t <= 28 else "Check the heater!",
+                                "pH OK" if 6.5 <= p <= 7.5 else "Change the water!"])
+                      for t, p in ((26, 7), (30, 7), (26, 8), (20, 6), (24, 6.5), (28, 7.5), (23.9, 7.6), (28.1, 6.4))]),
+    "7e": dict(ops=(ast.And, ast.Or), ifs=1, chain=True,
+               hint="คน 1 คนต้องผ่านกี่ข้อ · ตรวจตามลำดับในตาราง · ต่ำกว่า 12 ไม่รวม 12 · ตั้งแต่ 60 รวม 60",
+               cases=[([a, st, d], ["Ticket: {} baht".format(ticket_07e(a, st, d)), "Enjoy the movie!"])
+                      for a, st, d in ((8, "yes", "sat"), (20, "yes", "wed"), (20, "yes", "sun"), (30, "no", "mon"),
+                                       (11, "yes", "wed"), (12, "no", "tue"), (59, "no", "fri"), (60, "no", "sun"),
+                                       (30, "no", "wed"), (20, "yes", "thu"), (30, "no", "sat"))]),
+}
+
+
+def check_and_or(path, spec):
+    """ชุดฝึก and / or: ผลถูกทุกชุด (รวมค่าตรงขอบ) ใช้ตัวเชื่อมตามที่โจทย์กำหนด และไม่ซ้อน if"""
+    c = Checker()
+    if not must_run(c, run_file(path, spec["cases"][0][0])):
+        return c
+    check_io(c, path, spec["cases"], spec["hint"])
+    tree = tree_of(path)
+    for kind in spec["ops"]:
+        word = "and" if kind is ast.And else "or"
+        c.check(bool_ops(tree, kind) >= 1, "ใช้ {} ในเงื่อนไข".format(word),
+                "เขียนสองคำถามเต็มแล้วเชื่อมกัน (แบบย่อ a <= x <= b ก็ถูก แต่ข้อนี้ขอให้ฝึกเขียนแบบเต็ม)")
+    top_ifs = [n for n in tree.body if isinstance(n, ast.If)]
+    if spec.get("chain"):
+        c.check(len(top_ifs) == 1 and has_elif(tree) and has_else(tree) and not has_nested_if(tree), "ใช้ if-elif-else ชุดเดียว",
+                "ตรวจตามลำดับในตาราง เข้าข้อไหนแล้วจบ · " + NO_NEST)
+    else:
+        c.check(len(top_ifs) == spec["ifs"] and all(n.orelse for n in top_ifs) and not has_nested_if(tree) and not has_elif(tree),
+                "ใช้ if-else {} ชุด ไม่ซ้อนกัน".format(spec["ifs"]), NO_NEST)
+    check_full_sides(c, tree)
+    return c
+
+
+def lab07f(path):
+    """ยืมโน้ตบุ๊ก: and + or + not ในเงื่อนไขเดียว วัดเรื่องวงเล็บ"""
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+    check_calls(c, run.ns, "can_borrow",
+                [((r, card, fine), r != "guest" and card and not fine)
+                 for card, fine in ((True, False), (False, False), (True, True), (False, True))
+                 for r in ("student", "staff", "guest")],
+                "Python ทำ and ก่อน or · ส่วนไหนต้องคิดให้เสร็จก่อนให้ใส่วงเล็บ · ข้อ 3 คือ \"ไม่\" ค้างค่าปรับ")
+    tree = tree_of(path)
+    func = find_func(tree, "can_borrow")
+    c.check(bool_ops(func, ast.And) >= 1 and bool_ops(func, ast.Or) >= 1, "can_borrow ใช้ทั้ง and และ or",
+            "ข้อ 1 ผ่านอย่างใดอย่างหนึ่งก็พอ แต่ทั้ง 3 ข้อต้องครบ")
+    check_full_sides(c, tree)
+    return c
+
+
+def lab07g(path):
+    """ทุนการศึกษา: (and) or (and) แล้ว and not + ใช้ฟังก์ชันซ้ำ"""
+    c = Checker()
+    run = run_file(path)
+    if not must_run(c, run):
+        return c
+
+    def apply_ok(g, i, ath, pen):
+        return ((g >= 3.5 and i <= 30000) or (ath and g >= 2.5)) and not pen
+
+    def money(g, i, ath, pen):
+        if g < 0 or g > 4:
+            return "invalid"
+        return 0 if not apply_ok(g, i, ath, pen) else 20000 if g >= 3.75 or i <= 10000 else 10000
+
+    check_calls(c, run.ns, "can_apply",
+                [(a, apply_ok(*a)) for a in
+                 ((3.6, 25000, False, False), (3.5, 30000, False, False), (3.49, 30000, False, False), (3.5, 30001, False, False),
+                  (2.8, 90000, True, False), (2.5, 90000, True, False), (2.49, 5000, True, False), (2.8, 5000, False, False),
+                  (3.6, 25000, False, True), (2.8, 90000, True, True), (3.9, 5000, True, True))],
+                "สองแบบเชื่อมกันด้วยอะไร · \"ต้องไม่เคยถูกลงโทษ\" ใช้กับทั้งสองแบบ จึงต้องมีวงเล็บครอบสองแบบไว้ก่อน")
+    check_calls(c, run.ns, "scholarship",
+                [(a, money(*a)) for a in
+                 ((3.8, 25000, False, False), (3.75, 30000, False, False), (3.74, 25000, False, False), (3.6, 10000, False, False),
+                  (3.6, 10001, False, False), (2.8, 90000, True, False), (2.6, 8000, True, False), (3.9, 50000, False, False),
+                  (3.9, 5000, True, True), (2, 5000, False, False), (4, 5000, False, False),
+                  (4.5, 5000, True, False), (-1, 5000, True, False))],
+                "ตรวจตามลำดับในตาราง: เกรดผิด → สมัครไม่ได้ → ได้เต็ม → ที่เหลือ")
+    tree = tree_of(path)
+    func = find_func(tree, "can_apply")
+    c.check(bool_ops(func, ast.And) >= 1 and bool_ops(func, ast.Or) >= 1, "can_apply ใช้ทั้ง and และ or",
+            "ภายในแต่ละแบบต้องครบทุกข้อ แต่เข้าแบบเดียวก็พอ")
+    c.check(lambda: "can_apply" in called_names(find_func(tree, "scholarship")), "scholarship เรียกใช้ can_apply",
+            "ส่งค่าทั้ง 4 ตัวต่อไปให้ can_apply ตามลำดับเดิม")
+    check_full_sides(c, tree)
+    return c
+
+
 def lab03(path):
     c = Checker()
     if not must_run(c, run_file(path, [4, 11])):
@@ -720,6 +848,17 @@ EXTRA = {
     "8e": (MID, "if ซ้อน if ⭐⭐⭐⭐ ถอนเงินตู้ ATM", "lab_25_12_2026/lab08e_atm_withdraw.py",
            lambda path: check_nested(path, LAB08_SPECS["8e"])),
     "8f": (HARD, "if ซ้อน if ⭐⭐⭐⭐⭐ ค่าจอดรถห้าง", "lab_25_12_2026/lab08f_parking_fee.py", lab08f),
+    # ชุดวันที่ 27 ธ.ค. 2026 อยู่ในโฟลเดอร์ labs/lab_27_12_2026/ (and / or ต่อจาก LAB 07 ไล่ง่าย → ยาก)
+    "7b": (EASY, "and / or ⭐ บริจาคเลือด", "lab_27_12_2026/lab07b_blood_donor.py",
+           lambda path: check_and_or(path, LAB07_SPECS["7b"])),
+    "7c": (EASY, "and / or ⭐⭐ ส่งฟรีไหม", "lab_27_12_2026/lab07c_free_delivery.py",
+           lambda path: check_and_or(path, LAB07_SPECS["7c"])),
+    "7d": (MID, "and / or ⭐⭐⭐ ตู้ปลา ในช่วงหรือนอกช่วง", "lab_27_12_2026/lab07d_fish_tank.py",
+           lambda path: check_and_or(path, LAB07_SPECS["7d"])),
+    "7e": (MID, "and / or ⭐⭐⭐⭐ ตั๋วหนัง", "lab_27_12_2026/lab07e_movie_ticket.py",
+           lambda path: check_and_or(path, LAB07_SPECS["7e"])),
+    "7f": (HARD, "and / or ⭐⭐⭐⭐⭐ ยืมโน้ตบุ๊กห้องสมุด", "lab_27_12_2026/lab07f_borrow_laptop.py", lab07f),
+    "7g": (HARD, "and / or ⭐⭐⭐⭐⭐⭐ ทุนการศึกษา", "lab_27_12_2026/lab07g_scholarship.py", lab07g),
 }
 
 
